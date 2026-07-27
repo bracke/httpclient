@@ -65,18 +65,26 @@ package body Http_Client.HTTP3.Mapping is
       Status := Add_Checked
         (Output, ":method", Http_Client.Requests.Method_Image
            (Http_Client.Requests.Method (Request)));
-      if Status /= Http_Client.Errors.Ok then return Status; end if;
+      if Status /= Http_Client.Errors.Ok then
+         return Status;
+      end if;
 
       Status := Add_Checked (Output, ":scheme", Http_Client.URI.Scheme (URI));
-      if Status /= Http_Client.Errors.Ok then return Status; end if;
+      if Status /= Http_Client.Errors.Ok then
+         return Status;
+      end if;
 
       Status := Add_Checked
         (Output, ":authority", Http_Client.URI.Host_Header_Value (URI));
-      if Status /= Http_Client.Errors.Ok then return Status; end if;
+      if Status /= Http_Client.Errors.Ok then
+         return Status;
+      end if;
 
       Status := Add_Checked
         (Output, ":path", Http_Client.URI.Request_Target (URI));
-      if Status /= Http_Client.Errors.Ok then return Status; end if;
+      if Status /= Http_Client.Errors.Ok then
+         return Status;
+      end if;
 
       for I in 1 .. Http_Client.Headers.Length (Source) loop
          declare
@@ -122,11 +130,16 @@ package body Http_Client.HTTP3.Mapping is
                if Saw_Regular then
                   return Http_Client.Errors.HTTP3_Protocol_Error;
                end if;
-               if Name = ":method" then M := M + 1;
-               elsif Name = ":scheme" then S := S + 1;
-               elsif Name = ":authority" then A := A + 1;
-               elsif Name = ":path" then P := P + 1;
-               else return Http_Client.Errors.HTTP3_Protocol_Error;
+               if Name = ":method" then
+                  M := M + 1;
+               elsif Name = ":scheme" then
+                  S := S + 1;
+               elsif Name = ":authority" then
+                  A := A + 1;
+               elsif Name = ":path" then
+                  P := P + 1;
+               else
+                  return Http_Client.Errors.HTTP3_Protocol_Error;
                end if;
             else
                Saw_Regular := True;

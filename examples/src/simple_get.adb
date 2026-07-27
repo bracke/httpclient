@@ -1,8 +1,6 @@
 with Http_Client.Clients;
 with Http_Client.Errors;
 with Http_Client.Responses;
-with Http_Client.URI;
-with Http_Client.Types;
 with Ada.Command_Line; use Ada.Command_Line;
 with Ada.Text_IO;
 
@@ -13,7 +11,7 @@ procedure Simple_Get is
 begin
    if Argument_Count >= 1 then
 
-      Status := Http_Client.Clients.Get (Argument(1), Result);
+      Status := Http_Client.Clients.Get (Argument (1), Result);
       if Status = Http_Client.Errors.Ok then
 
          --  Ada.Text_IO.Put_Line

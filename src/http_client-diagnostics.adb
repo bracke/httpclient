@@ -1,17 +1,12 @@
-with Ada.Calendar;
 with Ada.Characters.Handling;
 with Ada.Strings;
 with Ada.Strings.Fixed;
 
-with Http_Client.Errors;
-with Http_Client.Headers;
 with Http_Client.Resources;
 
 package body Http_Client.Diagnostics is
    use Ada.Calendar;
    use type Http_Client.Errors.Result_Status;
-   use type Event_Callback;
-   use type Clock_Function;
 
    function To_Text (Value : String) return Bounded_Text is
    begin

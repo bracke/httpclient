@@ -733,7 +733,7 @@ package body Http_Client.Auth.Tests is
       URI           : Http_Client.URI.URI_Reference;
       Request       : Http_Client.Requests.Request;
       Auth_Request  : Http_Client.Requests.Request;
-      Client        : Http_Client.Clients.Client := Http_Client.Clients.Create;
+      Client : constant Http_Client.Clients.Client := Http_Client.Clients.Create;
       Result        : Http_Client.Clients.Client_Result;
       Status        : Http_Client.Errors.Result_Status;
       Captured_Text : Unbounded_String;

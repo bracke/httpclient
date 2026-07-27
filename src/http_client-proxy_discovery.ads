@@ -199,7 +199,6 @@ package Http_Client.Proxy_Discovery is
    --  and myIpAddress are deliberately unsupported in this Ada-only phase unless
    --  a later resolver hook implements them explicitly.
 
-
    function Resolve_PAC_Script
      (Script : String;
       Target : Http_Client.URI.URI_Reference;
@@ -286,6 +285,6 @@ private
 
    type Route_Decision is record
       Count : Natural range 0 .. Max_Proxy_Candidates := 0;
-      Items : Candidate_Array := (others => (others => <>));
+      Items : Candidate_Array := [others => (others => <>)];
    end record;
 end Http_Client.Proxy_Discovery;

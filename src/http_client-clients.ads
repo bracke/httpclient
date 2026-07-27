@@ -18,7 +18,6 @@ with Http_Client.Responses;
 with Http_Client.Response_Streams;
 with Http_Client.Transports.TCP;
 with Http_Client.Transports.TLS;
-with Http_Client.Types;
 with Ada.Calendar;
 private with Ada.Containers.Vectors;
 with Ada.Strings.Unbounded;
@@ -399,7 +398,6 @@ is
    --          Incomplete_Message, Response_Too_Large, Header_Too_Large,
    --          Protocol_Error, Invalid_Header, or Internal_Error.
 
-
    function Execute_With_Cache
      (Item      : Client;
       Request   : Http_Client.Requests.Request;
@@ -605,7 +603,6 @@ is
    --  Execute once when Redirects.Follow_Redirects is False, or delegate to
    --  Execute_Following_Redirects when it is True.
 
-
    function Execute_With_Retry
      (Item      : Client;
       Request   : Http_Client.Requests.Request;
@@ -718,8 +715,6 @@ is
    --  @param Retries Subprogram parameter.
    --  @return Subprogram result.
    --  Convenience wrapper around Execute_With_Redirects_And_Retry.
-
-
 
    type Client_Configuration is record
       Execution            : Execution_Options := Default_Execution_Options;
@@ -853,7 +848,6 @@ is
       Proxy_Discovery      => Http_Client.Proxy_Discovery.Default_Discovery_Options,
       Proxy_PAC_Script     => Ada.Strings.Unbounded.Null_Unbounded_String);
 
-
    type Download_File_Mode is
      (Create_New,
       Overwrite,
@@ -919,7 +913,6 @@ is
    --  limits because file downloads stream directly to disk. Set
    --  Download_Options.Max_Download_Size to 0 for an unlimited download.
 
-
    type Download_Progress_Callback is access function
      (Bytes_Written : Natural;
       Total_Bytes   : Natural) return Http_Client.Errors.Result_Status;
@@ -942,7 +935,7 @@ is
         Ada.Strings.Unbounded.Null_Unbounded_String;
       Expected_Size         : Natural := 0;
       Verify_SHA256         : Boolean := False;
-      Expected_SHA256_Hex   : String (1 .. 64) := (others => '0');
+      Expected_SHA256_Hex   : String (1 .. 64) := [others => '0'];
       Progress_Callback     : Download_Progress_Callback := null;
       Progress_Interval_Bytes : Natural := 0;
       Cancellation         : Http_Client.Cancellation.Cancellation_Token_Access := null;
@@ -1003,7 +996,7 @@ is
       Resume_If_Range       => Ada.Strings.Unbounded.Null_Unbounded_String,
       Expected_Size         => 0,
       Verify_SHA256         => False,
-      Expected_SHA256_Hex   => (others => '0'),
+      Expected_SHA256_Hex   => [others => '0'],
       Progress_Callback     => null,
       Progress_Interval_Bytes => 0,
       Cancellation         => null,
@@ -1071,7 +1064,7 @@ is
    --  final file size, including existing bytes for successful or partially
    --  written resumed downloads.
 
-function Resume_Fallback_For
+   function Resume_Fallback_For
      (Status      : Http_Client.Errors.Result_Status;
       Result      : Download_Result;
       Resume_Mode : Boolean) return Resume_Fallback_Action;
@@ -1250,7 +1243,6 @@ function Resume_Fallback_For
    --  are emitted only on proxy-facing requests. It does not introduce automatic
    --  challenge negotiation, pipelining, hidden global
    --  diagnostics, hidden global defaults, or implicit async scheduling.
-
 
    function Execute_Stream
      (Item    : Client;

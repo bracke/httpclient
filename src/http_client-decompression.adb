@@ -1,14 +1,10 @@
 with Ada.Characters.Handling;
 with Ada.Strings.Fixed;
-with Ada.Strings.Unbounded;
-with Http_Client.Errors;
 with Http_Client.Headers;
-with Http_Client.Responses;
-with Http_Client.Types;
+with Http_Client.Status_Rules;
 with Http_Client.Zlib_Decompression;
 
 package body Http_Client.Decompression is
-   use Ada.Strings.Unbounded;
    use type Http_Client.Errors.Result_Status;
 
    function Trim_Lower (Text : String) return String is
@@ -162,15 +158,6 @@ package body Http_Client.Decompression is
          return Http_Client.Errors.Internal_Error;
    end Decode_Body;
 
-   function No_Body_Status
-     (Code : Http_Client.Types.Status_Code) return Boolean is
-   begin
-      return (Code >= 100 and then Code <= 199)
-        or else Code = 204
-        or else Code = 205
-        or else Code = 304;
-   end No_Body_Status;
-
    function Decode_Response
      (Response : Http_Client.Responses.Response;
       Result   : out Decoded_Response;
@@ -208,7 +195,7 @@ package body Http_Client.Decompression is
          Encoding    => To_Unbounded_String (Encoding));
 
       if Request_Was_HEAD
-        or else No_Body_Status (Http_Client.Responses.Status_Code (Response))
+        or else Http_Client.Status_Rules.No_Body_Status (Http_Client.Responses.Status_Code (Response))
       then
          return Http_Client.Errors.Ok;
       end if;

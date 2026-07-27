@@ -1,11 +1,7 @@
 with Ada.Characters.Handling;
 with Ada.Containers.Vectors;
-with Ada.Strings.Unbounded;
-
-with Http_Client.Errors;
 
 package body Http_Client.URI is
-   use Ada.Strings.Unbounded;
    use Http_Client.Errors;
 
    package Code_Point_Vectors is new Ada.Containers.Vectors
@@ -1002,33 +998,33 @@ package body Http_Client.URI is
             end;
          else
 
-         for I in Authority'Range loop
-            if Authority (I) = ':' then
-               if Colon_Pos /= 0 then
+            for I in Authority'Range loop
+               if Authority (I) = ':' then
+                  if Colon_Pos /= 0 then
+                     return Invalid_URI;
+                  end if;
+
+                  Colon_Pos := I;
+               end if;
+            end loop;
+
+            if Colon_Pos = 0 then
+               Raw_Host := To_Unbounded_String (Authority);
+            else
+               if Colon_Pos = Authority'First
+                 or else Colon_Pos = Authority'Last
+               then
                   return Invalid_URI;
                end if;
 
-               Colon_Pos := I;
+               Raw_Host :=
+                 To_Unbounded_String
+                   (Authority (Authority'First .. Colon_Pos - 1));
+               Raw_Port :=
+                 To_Unbounded_String
+                   (Authority (Colon_Pos + 1 .. Authority'Last));
+               Has_Port := True;
             end if;
-         end loop;
-
-         if Colon_Pos = 0 then
-            Raw_Host := To_Unbounded_String (Authority);
-         else
-            if Colon_Pos = Authority'First
-              or else Colon_Pos = Authority'Last
-            then
-               return Invalid_URI;
-            end if;
-
-            Raw_Host :=
-              To_Unbounded_String
-                (Authority (Authority'First .. Colon_Pos - 1));
-            Raw_Port :=
-              To_Unbounded_String
-                (Authority (Colon_Pos + 1 .. Authority'Last));
-            Has_Port := True;
-         end if;
          end if;
       end;
 

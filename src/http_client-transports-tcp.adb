@@ -1,17 +1,14 @@
 with Ada.Streams;
 
-with GNAT.Sockets;
-
-with Http_Client.Errors;
-with Http_Client.URI;
-
 package body Http_Client.Transports.TCP is
    use type GNAT.Sockets.Socket_Type;
    use type Http_Client.Errors.Result_Status;
 
    procedure Ensure_Socket_Support is
    begin
-      GNAT.Sockets.Initialize;
+      --  GNAT.Sockets.Initialize is obsolescent and no longer required; the
+      --  runtime initialises the socket layer on first use.
+      null;
    exception
       when others =>
          null;
@@ -99,7 +96,7 @@ package body Http_Client.Transports.TCP is
          Host_Info : constant GNAT.Sockets.Host_Entry_Type :=
            GNAT.Sockets.Get_Host_By_Name (Host);
 
-         Address : GNAT.Sockets.Sock_Addr_Type(GNAT.Sockets.Family_Inet);
+         Address : GNAT.Sockets.Sock_Addr_Type (GNAT.Sockets.Family_Inet);
       begin
          Address.Addr := GNAT.Sockets.Addresses (Host_Info, 1);
          Address.Port := GNAT.Sockets.Port_Type (Port);

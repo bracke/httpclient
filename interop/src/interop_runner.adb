@@ -14,6 +14,7 @@ with Http_Client.URI;
 
 procedure Interop_Runner is
    use type Http_Client.Errors.Result_Status;
+   use type Http_Client.Proxies.Proxy_Kind;
 
    type Probe_Kind is
      (Buffered_HTTP,
@@ -199,7 +200,8 @@ procedure Interop_Runner is
    procedure Run_Streaming
      (Summary : in out Probe_Summary;
       Name    : String;
-      URL     : String)
+      URL     : String;
+      Kind    : Probe_Kind)
    is
       Request : Http_Client.Requests.Request;
       Stream  : Http_Client.Response_Streams.Streaming_Response;
@@ -216,6 +218,19 @@ procedure Interop_Runner is
       end if;
 
       Options.Max_Body_Size := 64 * 1024 * 1024;
+
+      --  Select the pull-streaming transport for this probe kind. The streaming
+      --  interop probe (Streaming_HTTP) exercises HTTP/1.1 pull streaming, which
+      --  is the only transport the runner streams over today.
+      case Kind is
+         when Streaming_HTTP =>
+            Options.Protocol_Policy :=
+              Http_Client.Response_Streams.Streaming_HTTP_1_1_Only;
+         when others =>
+            Mark_Fail (Summary, Name, Http_Client.Errors.Invalid_Request);
+            return;
+      end case;
+
       Status := Make_Get (URL, Request);
       if Status = Http_Client.Errors.Ok then
          Status := Http_Client.Response_Streams.Open
@@ -261,10 +276,12 @@ procedure Interop_Runner is
    end Run_Streaming;
 
    procedure Run_Proxy
-     (Summary   : in out Probe_Summary;
-      Name      : String;
-      Target    : String;
-      Proxy_URL : String)
+     (Summary            : in out Probe_Summary;
+      Name               : String;
+      Target             : String;
+      Proxy_URL          : String;
+      Kind               : Probe_Kind;
+      Expected_Transport : Http_Client.Proxies.Proxy_Kind)
    is
       Proxy  : Http_Client.Proxies.Proxy_Config;
       Status : Http_Client.Errors.Result_Status;
@@ -280,7 +297,23 @@ procedure Interop_Runner is
          return;
       end if;
 
-      Run_Buffered (Summary, Name, Target, HTTP_Proxy, Proxy);
+      --  The probe must exercise the transport it names: a socks5-proxy probe
+      --  has to tunnel through SOCKS5, not silently fall back to an HTTP proxy
+      --  (or vice versa) because the endpoint URL used the wrong scheme.
+      if Http_Client.Proxies.Kind (Proxy) /= Expected_Transport then
+         Summary.Ran := Summary.Ran + 1;
+         Summary.Failed := Summary.Failed + 1;
+         Print_Result
+           (Name,
+            "FAIL",
+            "proxy transport mismatch: expected "
+            & Http_Client.Proxies.Proxy_Kind'Image (Expected_Transport)
+            & " got "
+            & Http_Client.Proxies.Proxy_Kind'Image (Http_Client.Proxies.Kind (Proxy)));
+         return;
+      end if;
+
+      Run_Buffered (Summary, Name, Target, Kind, Proxy);
    end Run_Proxy;
 
    Summary : Probe_Summary;
@@ -311,7 +344,8 @@ begin
            (Summary,
             "stream",
             (if Stream_URL /= "" then Stream_URL
-             else Env ("HTTPCLIENT_INTEROP_HTTP_URL")));
+             else Env ("HTTPCLIENT_INTEROP_HTTP_URL")),
+            Streaming_HTTP);
       end;
    end if;
 
@@ -320,7 +354,9 @@ begin
         (Summary,
          "http-proxy",
          Env ("HTTPCLIENT_INTEROP_PROXY_TARGET_URL"),
-         Env ("HTTPCLIENT_INTEROP_HTTP_PROXY_URL"));
+         Env ("HTTPCLIENT_INTEROP_HTTP_PROXY_URL"),
+         HTTP_Proxy,
+         Http_Client.Proxies.HTTP_Proxy);
    end if;
 
    if Should_Run ("socks5-proxy") then
@@ -328,7 +364,9 @@ begin
         (Summary,
          "socks5-proxy",
          Env ("HTTPCLIENT_INTEROP_PROXY_TARGET_URL"),
-         Env ("HTTPCLIENT_INTEROP_SOCKS5_PROXY_URL"));
+         Env ("HTTPCLIENT_INTEROP_SOCKS5_PROXY_URL"),
+         SOCKS5_Proxy,
+         Http_Client.Proxies.SOCKS5_Proxy);
    end if;
 
    if Should_Run ("http3-boundary") then

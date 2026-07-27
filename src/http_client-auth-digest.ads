@@ -124,7 +124,6 @@ package Http_Client.Auth.Digest is
    --  field values, and never downgrades to legacy MD5 unless
    --  Allow_Legacy_MD5 is True.
 
-
    function Generate_Response_For_Request
      (Parsed           : Challenge;
       Request          : Http_Client.Requests.Request;

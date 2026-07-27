@@ -3,7 +3,6 @@ with Http_Client.Errors;
 with Http_Client.Headers;
 with Http_Client.HTTP2;
 with Http_Client.Requests;
-with Http_Client.Responses;
 with Http_Client.Types;
 with Http_Client.URI;
 

@@ -8,7 +8,7 @@ with Http_Client.URI;
 procedure Git_Redirect_Policy is
    use type Http_Client.Errors.Result_Status;
 
-   Client    : Http_Client.Clients.Client := Http_Client.Clients.Create;
+   Client : constant Http_Client.Clients.Client := Http_Client.Clients.Create;
    URI       : Http_Client.URI.URI_Reference;
    Headers   : Http_Client.Headers.Header_List := Http_Client.Headers.Empty;
    Request   : Http_Client.Requests.Request;

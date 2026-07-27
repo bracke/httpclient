@@ -89,7 +89,6 @@ package Http_Client.Transports.TLS is
    --  certificate configured, and blocking timeout behavior unless callers
    --  configure explicit read/write timeout values.
 
-
    function Validate_Options
      (Options : TLS_Options) return Http_Client.Errors.Result_Status;
    --  GNATdoc contract.
@@ -155,7 +154,6 @@ package Http_Client.Transports.TLS is
    --  or protocol-floor setup failure returns Internal_Error before the
    --  connection is marked open. Use Open_Through_HTTP_Proxy for HTTPS over an
    --  explicit HTTP CONNECT proxy.
-
 
    function Open_Through_HTTP_Proxy
      (Item                : in out Connection;

@@ -14,14 +14,14 @@ procedure Git_Receive_Pack_Chunked_Upload_Trailers is
    use type Ada.Streams.Stream_Element_Offset;
 
    Body_Bytes : constant Ada.Streams.Stream_Element_Array :=
-     (16#50#, 16#41#, 16#43#, 16#4B#, 16#00#, 16#FF#, 16#41#, 16#42#);
+     [16#50#, 16#41#, 16#43#, 16#4B#, 16#00#, 16#FF#, 16#41#, 16#42#];
    Producer : aliased Example_Helpers.Static_Body_Producer;
    URI      : Http_Client.URI.URI_Reference;
    Headers  : Http_Client.Headers.Header_List := Http_Client.Headers.Empty;
    Request  : Http_Client.Requests.Request;
    Trailers : Http_Client.Headers.Header_List := Http_Client.Headers.Empty;
    Stream   : Http_Client.Response_Streams.Streaming_Response;
-   Options  : Http_Client.Response_Streams.Streaming_Options :=
+   Options : constant Http_Client.Response_Streams.Streaming_Options :=
      Http_Client.Response_Streams.Default_Streaming_Options;
    Buffer   : Ada.Streams.Stream_Element_Array (1 .. 4096);
    Last     : Ada.Streams.Stream_Element_Offset;

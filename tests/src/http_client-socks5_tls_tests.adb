@@ -99,6 +99,7 @@ package body Http_Client.SOCKS5_TLS_Tests is
       return Fixture_Path ("wronghost-server.key");
    end Fixture_Wronghost_Key;
 
+   overriding
    function Name (T : Section_Test_Case) return AUnit.Message_String is
       pragma Unreferenced (T);
    begin
@@ -156,13 +157,13 @@ package body Http_Client.SOCKS5_TLS_Tests is
    function Binary_Test_Bytes return Ada.Streams.Stream_Element_Array is
    begin
       return
-        (1 => 16#00#,
+        [1 => 16#00#,
          2 => 16#0D#,
          3 => 16#0A#,
          4 => 16#80#,
          5 => 16#FF#,
          6 => Character'Pos ('P'),
-         7 => Character'Pos ('K'));
+         7 => Character'Pos ('K')];
    end Binary_Test_Bytes;
 
    function Binary_Test_String return String is
@@ -431,8 +432,8 @@ package body Http_Client.SOCKS5_TLS_Tests is
    is
 
       pragma Unreferenced (Case_Context);
-      Origin_Port : Natural := Start_TLS_Fixture (Fixture_Fixed_Response);
-      SOCKS_Port  : Natural := Start_SOCKS5_Fixture (Origin_Port);
+      Origin_Port : constant Natural := Start_TLS_Fixture (Fixture_Fixed_Response);
+      SOCKS_Port : constant Natural := Start_SOCKS5_Fixture (Origin_Port);
       Result      : Http_Client.Clients.Client_Result;
       Status      : Http_Client.Errors.Result_Status;
    begin
@@ -459,8 +460,8 @@ package body Http_Client.SOCKS5_TLS_Tests is
    is
 
       pragma Unreferenced (Case_Context);
-      Origin_Port : Natural := Start_TLS_Fixture (Fixture_Fixed_Response);
-      SOCKS_Port  : Natural := Start_SOCKS5_Fixture
+      Origin_Port : constant Natural := Start_TLS_Fixture (Fixture_Fixed_Response);
+      SOCKS_Port : constant Natural := Start_SOCKS5_Fixture
         (Origin_Port, SOCKS_Username_Password_Success, "socks-user", "socks-pass");
       Result      : Http_Client.Clients.Client_Result;
       Status      : Http_Client.Errors.Result_Status;
@@ -487,8 +488,8 @@ package body Http_Client.SOCKS5_TLS_Tests is
    is
 
       pragma Unreferenced (Case_Context);
-      Origin_Port : Natural := Start_TLS_Fixture (Fixture_Fixed_Response);
-      SOCKS_Port  : Natural := Start_SOCKS5_Fixture (Origin_Port);
+      Origin_Port : constant Natural := Start_TLS_Fixture (Fixture_Fixed_Response);
+      SOCKS_Port : constant Natural := Start_SOCKS5_Fixture (Origin_Port);
       Request     : constant Http_Client.Requests.Request := Build_Request (Origin_Port);
       Stream      : Http_Client.Response_Streams.Streaming_Response;
       Status      : Http_Client.Errors.Result_Status;
@@ -539,8 +540,8 @@ package body Http_Client.SOCKS5_TLS_Tests is
    is
 
       pragma Unreferenced (Case_Context);
-      Origin_Port : Natural := Start_TLS_Fixture (Fixture_Fixed_Response);
-      SOCKS_Port  : Natural := Start_SOCKS5_Fixture (Origin_Port);
+      Origin_Port : constant Natural := Start_TLS_Fixture (Fixture_Fixed_Response);
+      SOCKS_Port : constant Natural := Start_SOCKS5_Fixture (Origin_Port);
       Result      : Http_Client.Clients.Client_Result;
       Status      : Http_Client.Errors.Result_Status;
    begin
@@ -564,8 +565,8 @@ package body Http_Client.SOCKS5_TLS_Tests is
    is
 
       pragma Unreferenced (Case_Context);
-      Origin_Port : Natural := Start_TLS_Fixture (Fixture_Chunked_Response);
-      SOCKS_Port  : Natural := Start_SOCKS5_Fixture (Origin_Port);
+      Origin_Port : constant Natural := Start_TLS_Fixture (Fixture_Chunked_Response);
+      SOCKS_Port : constant Natural := Start_SOCKS5_Fixture (Origin_Port);
       Result      : Http_Client.Clients.Client_Result;
       Status      : Http_Client.Errors.Result_Status;
    begin
@@ -589,8 +590,8 @@ package body Http_Client.SOCKS5_TLS_Tests is
    is
 
       pragma Unreferenced (Case_Context);
-      Origin_Port : Natural := Start_TLS_Fixture (Fixture_OK_Response);
-      SOCKS_Port  : Natural := Start_SOCKS5_Fixture (Origin_Port);
+      Origin_Port : constant Natural := Start_TLS_Fixture (Fixture_OK_Response);
+      SOCKS_Port : constant Natural := Start_SOCKS5_Fixture (Origin_Port);
       Headers     : Http_Client.Headers.Header_List;
       Request     : Http_Client.Requests.Request;
       Result      : Http_Client.Clients.Client_Result;
@@ -636,8 +637,8 @@ package body Http_Client.SOCKS5_TLS_Tests is
    is
 
       pragma Unreferenced (Case_Context);
-      Origin_Port : Natural := Start_TLS_Fixture (Fixture_OK_Response);
-      SOCKS_Port  : Natural := Start_SOCKS5_Fixture (Origin_Port);
+      Origin_Port : constant Natural := Start_TLS_Fixture (Fixture_OK_Response);
+      SOCKS_Port : constant Natural := Start_SOCKS5_Fixture (Origin_Port);
       Request     : constant Http_Client.Requests.Request :=
         Build_Request (Origin_Port, Http_Client.Types.POST, Payload => "abc" & Character'Val (0) & "xyz");
       Result      : Http_Client.Clients.Client_Result;
@@ -662,8 +663,8 @@ package body Http_Client.SOCKS5_TLS_Tests is
    is
 
       pragma Unreferenced (Case_Context);
-      Origin_Port : Natural := Start_TLS_Fixture (Fixture_OK_Response);
-      SOCKS_Port  : Natural := Start_SOCKS5_Fixture (Origin_Port);
+      Origin_Port : constant Natural := Start_TLS_Fixture (Fixture_OK_Response);
+      SOCKS_Port : constant Natural := Start_SOCKS5_Fixture (Origin_Port);
       Request     : Http_Client.Requests.Request :=
         Build_Request (Origin_Port, Http_Client.Types.POST);
       Producer    : aliased Binary_Producer;
@@ -702,8 +703,8 @@ package body Http_Client.SOCKS5_TLS_Tests is
    is
 
       pragma Unreferenced (Case_Context);
-      Origin_Port : Natural := Start_TLS_Fixture (Fixture_OK_Response);
-      SOCKS_Port  : Natural := Start_SOCKS5_Fixture (Origin_Port);
+      Origin_Port : constant Natural := Start_TLS_Fixture (Fixture_OK_Response);
+      SOCKS_Port : constant Natural := Start_SOCKS5_Fixture (Origin_Port);
       Request     : Http_Client.Requests.Request :=
         Build_Request (Origin_Port, Http_Client.Types.POST);
       Producer    : aliased Binary_Producer;
@@ -746,8 +747,8 @@ package body Http_Client.SOCKS5_TLS_Tests is
    is
 
       pragma Unreferenced (Case_Context);
-      Origin_Port : Natural := Start_TLS_Fixture (Fixture_OK_Response);
-      SOCKS_Port  : Natural := Start_SOCKS5_Fixture (Origin_Port);
+      Origin_Port : constant Natural := Start_TLS_Fixture (Fixture_OK_Response);
+      SOCKS_Port : constant Natural := Start_SOCKS5_Fixture (Origin_Port);
       Request     : Http_Client.Requests.Request :=
         Build_Request (Origin_Port, Http_Client.Types.POST);
       Trailers    : Http_Client.Headers.Header_List := Http_Client.Headers.Empty;
@@ -790,8 +791,8 @@ package body Http_Client.SOCKS5_TLS_Tests is
    is
 
       pragma Unreferenced (Case_Context);
-      Origin_Port : Natural := Start_TLS_Fixture (Fixture_Expect_Response);
-      SOCKS_Port  : Natural := Start_SOCKS5_Fixture (Origin_Port);
+      Origin_Port : constant Natural := Start_TLS_Fixture (Fixture_Expect_Response);
+      SOCKS_Port : constant Natural := Start_SOCKS5_Fixture (Origin_Port);
       Headers     : Http_Client.Headers.Header_List := Http_Client.Headers.Empty;
       Trailers    : Http_Client.Headers.Header_List := Http_Client.Headers.Empty;
       Request     : Http_Client.Requests.Request;
@@ -840,8 +841,8 @@ package body Http_Client.SOCKS5_TLS_Tests is
    is
 
       pragma Unreferenced (Case_Context);
-      Origin_Port : Natural := Start_TLS_Fixture (Fixture_Fixed_Response);
-      SOCKS_Port  : Natural := Start_SOCKS5_Fixture (Origin_Port);
+      Origin_Port : constant Natural := Start_TLS_Fixture (Fixture_Fixed_Response);
+      SOCKS_Port : constant Natural := Start_SOCKS5_Fixture (Origin_Port);
       Request     : constant Http_Client.Requests.Request := Build_Request (Origin_Port, Host => "localhost");
       Result      : Http_Client.Clients.Client_Result;
       Status      : Http_Client.Errors.Result_Status;
@@ -864,8 +865,8 @@ package body Http_Client.SOCKS5_TLS_Tests is
    is
 
       pragma Unreferenced (Case_Context);
-      Origin_Port : Natural := Start_TLS_Fixture (Fixture_OK_Response);
-      SOCKS_Port  : Natural := Start_SOCKS5_Fixture (Origin_Port);
+      Origin_Port : constant Natural := Start_TLS_Fixture (Fixture_OK_Response);
+      SOCKS_Port : constant Natural := Start_SOCKS5_Fixture (Origin_Port);
       Options     : Http_Client.Clients.Execution_Options := SOCKS_Options (SOCKS_Port);
       Result      : Http_Client.Clients.Client_Result;
       Status      : Http_Client.Errors.Result_Status;
@@ -887,8 +888,9 @@ package body Http_Client.SOCKS5_TLS_Tests is
    is
 
       pragma Unreferenced (Case_Context);
-      Origin_Port : Natural := Start_TLS_Fixture (Fixture_OK_Response, Fixture_Wronghost_Cert, Fixture_Wronghost_Key);
-      SOCKS_Port  : Natural := Start_SOCKS5_Fixture (Origin_Port);
+      Origin_Port : constant Natural :=
+        Start_TLS_Fixture (Fixture_OK_Response, Fixture_Wronghost_Cert, Fixture_Wronghost_Key);
+      SOCKS_Port : constant Natural := Start_SOCKS5_Fixture (Origin_Port);
       Result      : Http_Client.Clients.Client_Result;
       Status      : Http_Client.Errors.Result_Status;
    begin
@@ -909,8 +911,8 @@ package body Http_Client.SOCKS5_TLS_Tests is
    is
 
       pragma Unreferenced (Case_Context);
-      Origin_Port : Natural := Unused_Origin_Port;
-      SOCKS_Port  : Natural := Start_SOCKS5_Fixture (Origin_Port, SOCKS_No_Acceptable_Methods);
+      Origin_Port : constant Natural := Unused_Origin_Port;
+      SOCKS_Port : constant Natural := Start_SOCKS5_Fixture (Origin_Port, SOCKS_No_Acceptable_Methods);
       Result      : Http_Client.Clients.Client_Result;
       Status      : Http_Client.Errors.Result_Status;
    begin
@@ -931,8 +933,8 @@ package body Http_Client.SOCKS5_TLS_Tests is
    is
 
       pragma Unreferenced (Case_Context);
-      Origin_Port : Natural := Start_TLS_Fixture (Fixture_OK_Response);
-      SOCKS_Port  : Natural := Start_SOCKS5_Fixture
+      Origin_Port : constant Natural := Start_TLS_Fixture (Fixture_OK_Response);
+      SOCKS_Port : constant Natural := Start_SOCKS5_Fixture
         (Origin_Port, SOCKS_Username_Password_Failure, "socks-user", "socks-pass");
       Result      : Http_Client.Clients.Client_Result;
       Status      : Http_Client.Errors.Result_Status;
@@ -959,8 +961,8 @@ package body Http_Client.SOCKS5_TLS_Tests is
    is
 
       pragma Unreferenced (Case_Context);
-      Origin_Port : Natural := Start_TLS_Fixture (Fixture_OK_Response);
-      SOCKS_Port  : Natural := Start_SOCKS5_Fixture
+      Origin_Port : constant Natural := Start_TLS_Fixture (Fixture_OK_Response);
+      SOCKS_Port : constant Natural := Start_SOCKS5_Fixture
         (Origin_Port, SOCKS_Malformed_Auth_Response, "socks-user", "socks-pass");
       Result      : Http_Client.Clients.Client_Result;
       Status      : Http_Client.Errors.Result_Status;
@@ -987,8 +989,8 @@ package body Http_Client.SOCKS5_TLS_Tests is
    is
 
       pragma Unreferenced (Case_Context);
-      Origin_Port : Natural := Unused_Origin_Port;
-      SOCKS_Port  : Natural := Start_SOCKS5_Fixture (Origin_Port, SOCKS_Connect_General_Failure);
+      Origin_Port : constant Natural := Unused_Origin_Port;
+      SOCKS_Port : constant Natural := Start_SOCKS5_Fixture (Origin_Port, SOCKS_Connect_General_Failure);
       Result      : Http_Client.Clients.Client_Result;
       Status      : Http_Client.Errors.Result_Status;
    begin
@@ -1009,8 +1011,8 @@ package body Http_Client.SOCKS5_TLS_Tests is
    is
 
       pragma Unreferenced (Case_Context);
-      Origin_Port : Natural := Unused_Origin_Port;
-      SOCKS_Port  : Natural := Start_SOCKS5_Fixture (Origin_Port, SOCKS_Connect_Host_Unreachable);
+      Origin_Port : constant Natural := Unused_Origin_Port;
+      SOCKS_Port : constant Natural := Start_SOCKS5_Fixture (Origin_Port, SOCKS_Connect_Host_Unreachable);
       Result      : Http_Client.Clients.Client_Result;
       Status      : Http_Client.Errors.Result_Status;
    begin
@@ -1031,8 +1033,8 @@ package body Http_Client.SOCKS5_TLS_Tests is
    is
 
       pragma Unreferenced (Case_Context);
-      Origin_Port : Natural := Unused_Origin_Port;
-      SOCKS_Port  : Natural := Start_SOCKS5_Fixture (Origin_Port, SOCKS_Connect_Connection_Refused);
+      Origin_Port : constant Natural := Unused_Origin_Port;
+      SOCKS_Port : constant Natural := Start_SOCKS5_Fixture (Origin_Port, SOCKS_Connect_Connection_Refused);
       Result      : Http_Client.Clients.Client_Result;
       Status      : Http_Client.Errors.Result_Status;
    begin
@@ -1053,8 +1055,8 @@ package body Http_Client.SOCKS5_TLS_Tests is
    is
 
       pragma Unreferenced (Case_Context);
-      Origin_Port : Natural := Unused_Origin_Port;
-      SOCKS_Port  : Natural := Start_SOCKS5_Fixture (Origin_Port, SOCKS_Malformed_Connect_Reply);
+      Origin_Port : constant Natural := Unused_Origin_Port;
+      SOCKS_Port : constant Natural := Start_SOCKS5_Fixture (Origin_Port, SOCKS_Malformed_Connect_Reply);
       Result      : Http_Client.Clients.Client_Result;
       Status      : Http_Client.Errors.Result_Status;
    begin
@@ -1075,8 +1077,8 @@ package body Http_Client.SOCKS5_TLS_Tests is
    is
 
       pragma Unreferenced (Case_Context);
-      Origin_Port : Natural := Unused_Origin_Port;
-      SOCKS_Port  : Natural := Start_SOCKS5_Fixture (Origin_Port, SOCKS_Close_Before_Reply);
+      Origin_Port : constant Natural := Unused_Origin_Port;
+      SOCKS_Port : constant Natural := Start_SOCKS5_Fixture (Origin_Port, SOCKS_Close_Before_Reply);
       Result      : Http_Client.Clients.Client_Result;
       Status      : Http_Client.Errors.Result_Status;
    begin
@@ -1096,8 +1098,8 @@ package body Http_Client.SOCKS5_TLS_Tests is
    is
 
       pragma Unreferenced (Case_Context);
-      Origin_Port : Natural := Unused_Origin_Port;
-      SOCKS_Port  : Natural := Start_SOCKS5_Fixture (Origin_Port, SOCKS_Close_During_TLS);
+      Origin_Port : constant Natural := Unused_Origin_Port;
+      SOCKS_Port : constant Natural := Start_SOCKS5_Fixture (Origin_Port, SOCKS_Close_During_TLS);
       Result      : Http_Client.Clients.Client_Result;
       Status      : Http_Client.Errors.Result_Status;
    begin
@@ -1116,8 +1118,8 @@ package body Http_Client.SOCKS5_TLS_Tests is
    is
 
       pragma Unreferenced (Case_Context);
-      Origin_Port : Natural := Unused_Origin_Port;
-      SOCKS_Port  : Natural := Start_SOCKS5_Fixture (Origin_Port, SOCKS_Unsupported_Version_Reply);
+      Origin_Port : constant Natural := Unused_Origin_Port;
+      SOCKS_Port : constant Natural := Start_SOCKS5_Fixture (Origin_Port, SOCKS_Unsupported_Version_Reply);
       Result      : Http_Client.Clients.Client_Result;
       Status      : Http_Client.Errors.Result_Status;
    begin

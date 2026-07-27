@@ -89,6 +89,7 @@ This manifest is the compact release-audit view of the public Ada units. It comp
 | `Http_Client.Crypto` | Cryptographic bridge helper for cache encryption internals. |
 | `Http_Client.HTTP2_Execution_Common` | Shared HTTP/2 execution helper boundary used by buffered and streaming execution paths; not an application API. |
 | `Http_Client.Response_Streams.HTTP2_IO` | Private frame-read helper for pull-streaming HTTP/2 response execution; not an application API. |
+| `Http_Client.Status_Rules` | Shared status-code rules used by connection reuse and decompression; not an application API. |
 | `Http_Client.TLS` | TLS bridge namespace used by transport/certificate units. |
 | `Http_Client.Zlib_Decompression` | Adapter boundary around the external Ada `zlib` dependency; use `Http_Client.Decompression` for application policy. |
 

@@ -16,8 +16,19 @@ gnat_native = "=15.2.1"
 zlib = "*"
 
 [[pins]]
-zlib = { path='../zlib' }
+zlib = { path = "../zlib" }
+
+# zlib depends on cryptolib, but Alire honours pins only in the root crate, so
+# every root that builds zlib must pin it too.
+[[pins]]
+cryptolib = { path = "../cryptolib" }
 
 [[actions]]
 type = "test"
 command = ["sh", "-c", "cd tests && alr build && ./bin/tests"]
+
+# Build dependencies in the development profile (-Og) too, not the default
+# release (-O3), so every root in the workspace shares object files instead of
+# forcing a full rebuild of shared dependencies on each switch.
+[build-profiles]
+"*" = "development"

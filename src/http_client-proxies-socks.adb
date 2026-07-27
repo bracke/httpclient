@@ -1,14 +1,4 @@
-with Ada.Strings.Unbounded;
-
-with Http_Client.Errors;
-with Http_Client.Proxies;
-with Http_Client.URI;
-
 package body Http_Client.Proxies.SOCKS is
-   use Ada.Strings.Unbounded;
-   use type Http_Client.Proxies.Proxy_Kind;
-   use type Http_Client.Proxies.SOCKS5_Authentication_Method;
-   use type Http_Client.Proxies.SOCKS5_DNS_Mode;
 
    SOCKS_V5      : constant Character := Character'Val (16#05#);
    METHOD_NONE   : constant Character := Character'Val (16#00#);
@@ -67,7 +57,6 @@ package body Http_Client.Proxies.SOCKS is
       Octets := Octets + 1;
       return Octets = 4 and then Octet_Is_Valid (Octet_Start, Host'Last);
    end Is_IPv4_Literal;
-
 
    function Looks_Like_IPv6_Literal (Host : String) return Boolean is
    begin

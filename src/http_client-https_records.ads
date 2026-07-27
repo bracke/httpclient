@@ -30,7 +30,7 @@ package Http_Client.HTTPS_Records is
       Target_Name    : Ada.Strings.Unbounded.Unbounded_String;
       Port           : Natural := Default_HTTPS_Port;
       ALPN_Count     : Natural range 0 .. Max_ALPN_Per_Record := 0;
-      ALPNs          : ALPN_Array := (others => ALPN_Unsupported);
+      ALPNs          : ALPN_Array := [others => ALPN_Unsupported];
       Has_ECH        : Boolean := False;
       Has_IPv4_Hint  : Boolean := False;
       Has_IPv6_Hint  : Boolean := False;
@@ -44,7 +44,7 @@ package Http_Client.HTTPS_Records is
 
    type HTTPS_Record_List is record
       Count : Natural range 0 .. Max_Records := 0;
-      Items : HTTPS_Record_Array := (others => <>);
+      Items : HTTPS_Record_Array := [others => <>];
    end record;
 
    type Selected_HTTPS_Service is record

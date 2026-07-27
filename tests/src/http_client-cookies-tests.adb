@@ -386,10 +386,10 @@ package body Http_Client.Cookies.Tests is
 
       pragma Unreferenced (Case_Context);
       URI          : Http_Client.URI.URI_Reference;
-      Unparsed_URI : Http_Client.URI.URI_Reference :=
+      Unparsed_URI : constant Http_Client.URI.URI_Reference :=
         Http_Client.URI.Create_Unchecked ("https://www.example.com/");
       Cookie       : Http_Client.Cookies.Cookie;
-      Empty_Jar    : Http_Client.Cookies.Cookie_Jar :=
+      Empty_Jar : constant Http_Client.Cookies.Cookie_Jar :=
         Http_Client.Cookies.Empty_Jar;
    begin
       Assert_Parse_Ok
@@ -1054,7 +1054,7 @@ package body Http_Client.Cookies.Tests is
       Server      : Cookie_Server;
       Port        : Http_Client.URI.TCP_Port;
       Port_Text   : Unbounded_String;
-      Client      : Http_Client.Clients.Client := Http_Client.Clients.Create;
+      Client : constant Http_Client.Clients.Client := Http_Client.Clients.Create;
       Result      : Http_Client.Clients.Client_Result;
       Status      : Http_Client.Errors.Result_Status;
       First_Seen  : Unbounded_String;

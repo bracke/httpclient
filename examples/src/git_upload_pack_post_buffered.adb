@@ -15,8 +15,8 @@ procedure Git_Upload_Pack_Post_Buffered is
 
    --  pkt-line-like bytes, including explicit numeric octets only.
    Upload_Body : constant Ada.Streams.Stream_Element_Array :=
-     (16#30#, 16#30#, 16#30#, 16#38#, 16#77#, 16#61#, 16#6E#, 16#74#,
-      16#0A#, 16#30#, 16#30#, 16#30#, 16#30#);
+     [16#30#, 16#30#, 16#30#, 16#38#, 16#77#, 16#61#, 16#6E#, 16#74#,
+      16#0A#, 16#30#, 16#30#, 16#30#, 16#30#];
    URI     : Http_Client.URI.URI_Reference;
    Headers : Http_Client.Headers.Header_List := Http_Client.Headers.Empty;
    Request : Http_Client.Requests.Request;

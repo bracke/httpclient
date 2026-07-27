@@ -189,14 +189,14 @@ private
    type Cache_Entry is record
       In_Use       : Boolean := False;
       Key          : Origin_Key;
-      Alternatives : Stored_Alternative_Array := (others => <>);
+      Alternatives : Stored_Alternative_Array := [others => <>];
       Count        : Natural range 0 .. Max_Alternatives_Per_Origin := 0;
    end record;
 
    type Cache_Entry_Array is array (Positive range 1 .. Max_Cache_Entries) of Cache_Entry;
 
    type Discovery_Cache is record
-      Entries : Cache_Entry_Array := (others => <>);
+      Entries : Cache_Entry_Array := [others => <>];
       Count   : Natural range 0 .. Max_Cache_Entries := 0;
    end record;
 end Http_Client.Protocol_Discovery;

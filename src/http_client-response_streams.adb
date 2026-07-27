@@ -1,34 +1,16 @@
-with Ada.Calendar;
-with Ada.Streams;
-with Ada.Strings.Unbounded;
-with Http_Client.Cancellation;
 with Http_Client.Cookies; use Http_Client.Cookies;
-with Http_Client.Decompression;
-with Http_Client.Diagnostics;
-with Http_Client.Errors;
-with Http_Client.Headers;
 with Http_Client.HTTP1;
 with Http_Client.HTTP2;
 with Http_Client.HTTP2_Execution_Common;
-with Http_Client.HTTP2.Frames;
-with Http_Client.HTTP2.HPACK;
 with Http_Client.HTTP2.Mapping;
 with Http_Client.HTTP2.Settings;
 with Http_Client.Response_Streams.HTTP2_IO;
-with Http_Client.HTTP3;
 with Http_Client.HTTP3.Execution;
 with Http_Client.Proxies; use Http_Client.Proxies;
 with Http_Client.Request_Bodies;
 with Http_Client.Resources;
-with Http_Client.Requests;
-with Http_Client.Responses;
 with Http_Client.Transports.SOCKS;
-with Http_Client.Transports.TCP;
-with Http_Client.Transports.TLS;
 with Http_Client.TLS.Client_Certificates;
-with Http_Client.Types;
-with Http_Client.URI;
-with Http_Client.Zlib_Decompression;
 
 package body Http_Client.Response_Streams is
    package H2_Common renames Http_Client.HTTP2_Execution_Common;
@@ -43,19 +25,16 @@ package body Http_Client.Response_Streams is
    use type Http_Client.HTTP2.HTTP2_Mode;
    use type Http_Client.HTTP2.Frames.Frame_Type;
    use type Http_Client.Types.Method_Name;
-   use type Http_Client.Types.Status_Code;
    use type Http_Client.Request_Bodies.Body_Kind;
    use type Http_Client.Diagnostics.Context_Access;
    use type Http_Client.Diagnostics.Event_Kind;
    use type Http_Client.Decompression.Unsupported_Encoding_Policy;
    use type Http_Client.Decompression.Deflate_Decoding_Mode;
 
-
    CR : constant Character := Character'Val (13);
    LF : constant Character := Character'Val (10);
    HT : constant Character := Character'Val (9);
    CRLFCRLF : constant String := CR & LF & CR & LF;
-
 
    function Hex_Image (Value : Natural) return String is
       Hex_Digits : constant String := "0123456789abcdef";
@@ -402,7 +381,6 @@ package body Http_Client.Response_Streams is
       return Http_Client.Errors.Ok;
    end H2_Configure_Response_Metadata;
 
-
    function H2_Write_Request_Body
      (Stream      : in out Streaming_Response;
       Request     : Http_Client.Requests.Request;
@@ -607,7 +585,6 @@ package body Http_Client.Response_Streams is
 
          return Http_Client.Errors.Ok;
       end Wait_For_Send_Window;
-
 
       function Poll_For_Early_Response return Http_Client.Errors.Result_Status is
          F          : Http_Client.HTTP2.Frames.Frame;
@@ -830,7 +807,6 @@ package body Http_Client.Response_Streams is
             end loop;
       end case;
    end H2_Write_Request_Body;
-
 
    function Open_HTTP2_Stream
      (Stream    : in out Streaming_Response;
@@ -1072,8 +1048,6 @@ package body Http_Client.Response_Streams is
       end loop;
    end Open_HTTP2_Stream;
 
-
-
    function Is_HEX (C : Character) return Boolean is
    begin
       return C in '0' .. '9' or else C in 'a' .. 'f' or else C in 'A' .. 'F';
@@ -1181,7 +1155,6 @@ package body Http_Client.Response_Streams is
 
       return Seen;
    end Transfer_Encoding_Is_Chunked;
-
 
    function Contains_Comma (Text : String) return Boolean is
    begin
@@ -1412,7 +1385,6 @@ package body Http_Client.Response_Streams is
       return 0;
    end Line_End_At;
 
-
    function Header_Line_Too_Long (Header_Text : String; Max_Line : Natural) return Boolean is
       Cursor   : Positive := Header_Text'First;
       Line_End : Natural;
@@ -1437,7 +1409,7 @@ package body Http_Client.Response_Streams is
       Request : Http_Client.Requests.Request) return Boolean is
    begin
       return Http_Client.Requests.Method (Request) = Http_Client.Types.HEAD
-        or else (Status >= 100 and then Status <= 199)
+        or else Status <= 199   --  Status_Code starts at 100
         or else Status = 204
         or else Status = 205
         or else Status = 304;
@@ -1759,9 +1731,6 @@ package body Http_Client.Response_Streams is
       end if;
    end Prepared_Request;
 
-
-
-
    function Request_Expects_100_Continue
      (Request : Http_Client.Requests.Request) return Boolean
    is
@@ -1828,8 +1797,7 @@ package body Http_Client.Response_Streams is
                if Http_Client.Responses.Status_Code (Stream.Meta) = 100 then
                   Continue_Granted := True;
                   return Http_Client.Errors.Ok;
-               elsif Http_Client.Responses.Status_Code (Stream.Meta) >= 100
-                 and then Http_Client.Responses.Status_Code (Stream.Meta) <= 199
+               elsif Http_Client.Responses.Status_Code (Stream.Meta) <= 199
                then
                   Acc := Null_Unbounded_String;
                else
@@ -1880,7 +1848,6 @@ package body Http_Client.Response_Streams is
          Continue_Granted := False;
          return Http_Client.Errors.Internal_Error;
    end Wait_For_100_Continue;
-
 
    function Write_Chunked_Upload
      (Stream  : in out Streaming_Response;
@@ -2198,7 +2165,6 @@ package body Http_Client.Response_Streams is
          return Http_Client.Errors.Body_Producer_Failed;
    end Write_Upload;
 
-
    function Setup_Buffered_Protocol_Stream
      (Stream    : in out Streaming_Response;
       Request   : Http_Client.Requests.Request;
@@ -2427,7 +2393,6 @@ package body Http_Client.Response_Streams is
                end if;
             end;
       end case;
-
 
       if Use_Proxy then
          if Http_Client.Proxies.Kind (Options.Proxy) /= Http_Client.Proxies.HTTP_Proxy
@@ -2673,7 +2638,7 @@ package body Http_Client.Response_Streams is
               Emit_Stream_Diagnostic
                 (Stream,
                  (Kind               => Http_Client.Diagnostics.Request_Headers_Sent,
-                  Request_Byte_Count => Natural (Ada.Strings.Unbounded.Length (Wire)),
+                  Request_Byte_Count => Ada.Strings.Unbounded.Length (Wire),
                   Protocol           => Http_Client.Diagnostics.Protocol_HTTP_1_1,
                   others             => <>));
          begin
@@ -2802,12 +2767,12 @@ package body Http_Client.Response_Streams is
                         Status := Http_Client.Errors.Protocol_Error;
                         exit;
                      elsif Stream.Mode = Fixed_Length
-                       and then Natural (Ada.Strings.Unbounded.Length (Stream.Lookahead)) > Stream.Remaining
+                       and then Ada.Strings.Unbounded.Length (Stream.Lookahead) > Stream.Remaining
                      then
                         Status := Http_Client.Errors.Protocol_Error;
                         exit;
                      elsif Stream.Mode = Close_Delimited
-                       and then Natural (Ada.Strings.Unbounded.Length (Stream.Lookahead)) > Options.Max_Body_Size
+                       and then Ada.Strings.Unbounded.Length (Stream.Lookahead) > Options.Max_Body_Size
                      then
                         Status := Http_Client.Errors.Response_Too_Large;
                         exit;
@@ -3002,7 +2967,6 @@ package body Http_Client.Response_Streams is
       return Stream.Last_Result;
    end Last_Status;
 
-
    function Fail_Chunked
      (Stream : in out Streaming_Response;
       Status : Http_Client.Errors.Result_Status;
@@ -3025,7 +2989,7 @@ package body Http_Client.Response_Streams is
       Count  : Natural := 0;
       Status : Http_Client.Errors.Result_Status;
    begin
-      while Natural (Length (Stream.Lookahead)) < Needed loop
+      while Length (Stream.Lookahead) < Needed loop
          Status := Read_Transport (Stream, Buffer, Count);
          if Status = Http_Client.Errors.Ok then
             if Count = 0 then
@@ -3269,7 +3233,6 @@ package body Http_Client.Response_Streams is
       when others =>
          return Fail_Chunked (Stream, Http_Client.Errors.Internal_Error, Last);
    end Read_Chunked;
-
 
    function Read_HTTP2_Entity_Some
      (Stream : in out Streaming_Response;
@@ -3691,7 +3654,6 @@ package body Http_Client.Response_Streams is
          end;
    end Read_Entity_Some;
 
-
    function Read_Some
      (Stream : in out Streaming_Response;
       Buffer : out String;
@@ -3794,7 +3756,6 @@ package body Http_Client.Response_Streams is
          Last := 0;
          return Stream.Last_Result;
    end Read_Some;
-
 
    function Read_Some
      (Stream : in out Streaming_Response;

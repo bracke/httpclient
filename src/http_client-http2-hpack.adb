@@ -28,15 +28,13 @@ package body Http_Client.HTTP2.HPACK is
       return (Value / Flag) mod 2 = 1;
    end Has_Flag;
 
-
-
    type Huffman_Code is record
       Bits   : Natural;
       Length : Natural range 0 .. 30;
    end record;
 
    HPACK_Huffman_Table : constant array (Natural range 0 .. 256) of Huffman_Code :=
-     (
+     [
         0 => (Bits => 8184, Length => 13),
         1 => (Bits => 8388568, Length => 23),
         2 => (Bits => 268435426, Length => 28),
@@ -294,7 +292,7 @@ package body Http_Client.HTTP2.HPACK is
       254 => (Bits => 134217712, Length => 27),
       255 => (Bits => 67108846, Length => 26),
       256 => (Bits => 1073741823, Length => 30)
-     );
+     ];
 
    function Lower (S : String) return String is
    begin

@@ -1,8 +1,5 @@
 with Interfaces.C;
 with Interfaces.C.Strings;
-with System;
-
-with Http_Client.Errors;
 
 package body Http_Client.QUIC
   with SPARK_Mode => On

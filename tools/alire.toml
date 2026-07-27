@@ -1,0 +1,42 @@
+name = "tools"
+description = "Project check and release tooling for httpclient"
+version = "1.0.0"
+
+authors = ["Bent Bracke"]
+maintainers = ["Bent Bracke <bent@bracke.dk>"]
+maintainers-logins = ["bracke"]
+licenses = "MIT OR Apache-2.0 WITH LLVM-exception"
+website = "https://github.com/bracke/httpclient"
+tags = ["tools", "checks"]
+
+executables = [
+      "check_all",
+      "check_aunit_suite",
+      "check_release_surface",
+      "check_git_smart_http_release",
+      "check_security_corpus",
+      "h2_wire_probe",
+      "run_aunit_coverage"]
+
+[[depends-on]]
+gnat_native = "=15.2.1"
+
+[[depends-on]]
+httpclient = "*"
+
+[[pins]]
+httpclient = { path = ".." }
+
+[[depends-on]]
+project_tools = "*"
+
+[[pins]]
+project_tools = { path = "../../project_tools" }
+
+# Pins are root-only in Alire: this root builds httpclient, which pulls in
+# zlib, which depends on cryptolib, so it must pin cryptolib too.
+[[pins]]
+cryptolib = { path = "../../cryptolib" }
+
+[build-profiles]
+"*" = "development"

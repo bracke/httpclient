@@ -92,7 +92,7 @@ procedure API_Stability_Compile is
    Binary_Body     : Http_Client.Request_Bodies.Request_Body;
    Config          : Http_Client.Clients.Client_Configuration :=
      Http_Client.Clients.Default_Client_Configuration;
-   Strict_Config   : Http_Client.Clients.Client_Configuration :=
+   Strict_Config : constant Http_Client.Clients.Client_Configuration :=
      Http_Client.Clients.Strict_Client_Configuration;
    Status          : Http_Client.Errors.Result_Status;
    Token           : aliased Http_Client.Cancellation.Cancellation_Token;
@@ -113,7 +113,7 @@ procedure API_Stability_Compile is
    Redirect_Opts   : Http_Client.Clients.Redirect_Options := Http_Client.Clients.Default_Redirect_Options;
    Download_Opts   : Http_Client.Clients.Download_Options := Http_Client.Clients.Default_Download_Options;
    Download_Max    : Natural := Http_Client.Clients.Default_Max_Download_Size;
-   Strict_Redirects : Http_Client.Clients.Redirect_Options := Http_Client.Clients.Strict_Redirect_Options;
+   Strict_Redirects : constant Http_Client.Clients.Redirect_Options := Http_Client.Clients.Strict_Redirect_Options;
    Deflate_Mode    : Http_Client.Decompression.Deflate_Decoding_Mode :=
      Http_Client.Decompression.Zlib_Wrapped_Only;
    Decomp          : Http_Client.Decompression.Decompression_Options :=

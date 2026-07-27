@@ -109,18 +109,14 @@ package body Http_Client.Async is
          Status : out Http_Client.Errors.Result_Status);
       entry Dequeue (Item : out Work_Item_Access; Stop : out Boolean);
       procedure Stop (Cancel_Pending : Boolean);
-      function Is_Stopping return Boolean;
       function Cancelling_Pending return Boolean;
-      function Current_Count return Natural;
-      function Next_ID return Natural;
    private
-      Items       : Work_Array (1 .. Capacity) := (others => null);
+      Items       : Work_Array (1 .. Capacity) := [others => null];
       Head        : Positive := 1;
       Tail        : Positive := 1;
       Count       : Natural := 0;
       Stopping     : Boolean := False;
       Cancel_Queued : Boolean := False;
-      Next_Value   : Natural := 1;
    end Work_Queue;
 
    protected body Work_Queue is
@@ -173,29 +169,11 @@ package body Http_Client.Async is
          end if;
       end Stop;
 
-      function Is_Stopping return Boolean is
-      begin
-         return Stopping;
-      end Is_Stopping;
-
       function Cancelling_Pending return Boolean is
       begin
          return Cancel_Queued;
       end Cancelling_Pending;
 
-      function Current_Count return Natural is
-      begin
-         return Count;
-      end Current_Count;
-
-      function Next_ID return Natural is
-         Result : constant Natural := Next_Value;
-      begin
-         --  Protected functions cannot mutate state, so the public handle id is
-         --  assigned in Submit from a monotonically increasing package-local
-         --  counter guarded by the caller-side state lock below.
-         return Result;
-      end Next_ID;
    end Work_Queue;
 
    protected type Execution_Gate is

@@ -13,7 +13,7 @@ procedure Git_Binary_Safe_Transport_Shape is
    use type Ada.Streams.Stream_Element_Offset;
 
    Pkt_Line_Like : constant Ada.Streams.Stream_Element_Array :=
-     (16#30#, 16#30#, 16#30#, 16#38#, 16#00#, 16#0D#, 16#0A#, 16#FF#, 16#80#);
+     [16#30#, 16#30#, 16#30#, 16#38#, 16#00#, 16#0D#, 16#0A#, 16#FF#, 16#80#];
    URI     : Http_Client.URI.URI_Reference;
    Headers : Http_Client.Headers.Header_List := Http_Client.Headers.Empty;
    Request : Http_Client.Requests.Request;

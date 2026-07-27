@@ -1,9 +1,6 @@
 with Ada.Characters.Handling;
-with Ada.Strings.Unbounded;
 
-with Http_Client.Errors;
 with Http_Client.Headers;
-with Http_Client.Requests;
 with Http_Client.Request_Bodies; use Http_Client.Request_Bodies;
 with Http_Client.URI;
 
@@ -52,7 +49,6 @@ package body Http_Client.HTTP1 is
       return True;
    end Parse_Content_Length;
 
-
    function Trimmed_Lower (Text : String) return String is
       First : Natural := Text'First;
       Last  : Natural := Text'Last;
@@ -97,7 +93,6 @@ package body Http_Client.HTTP1 is
    begin
       return Trimmed_Lower (Text) = "100-continue";
    end Is_Expect_100_Continue;
-
 
    function Is_Forbidden_Trailer_Name (Name : String) return Boolean is
       Key : constant String := Trimmed_Lower (Name);

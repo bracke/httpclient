@@ -295,7 +295,6 @@ package Http_Client.Cache is
    --  non-storeable, such as Cache-Control: no-store, or invalid Vary metadata,
    --  the entry is invalidated deterministically instead of being served.
 
-
    function Is_Weak_ETag (ETag : String) return Boolean;
    --  Return True when ETag uses the HTTP weak validator prefix W/.
 

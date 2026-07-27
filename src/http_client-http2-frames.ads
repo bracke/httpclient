@@ -98,7 +98,6 @@ package Http_Client.HTTP2.Frames is
    --  @return Subprogram result.
    --  Validate frame-specific payload lengths and simple fields.
 
-
    function RST_Stream_Error_Code (Payload : String) return Natural;
    --  GNATdoc contract.
    --  @param Payload Four-octet RST_STREAM payload.
@@ -115,7 +114,6 @@ package Http_Client.HTTP2.Frames is
    --          HTTP2_Stream_Reset.
    --  Interpret a peer RST_STREAM payload without hiding the reset as a
    --  generic stream reset when the wire error code carries useful detail.
-
 
    type Continuation_State is record
       Expecting_Continuation : Boolean := False;

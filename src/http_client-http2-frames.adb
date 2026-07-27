@@ -94,7 +94,7 @@ package body Http_Client.HTTP2.Frames is
    function Serialize_Header
      (Header : Frame_Header) return String
    is
-      SID : Natural := Header.Stream;
+      SID : constant Natural := Header.Stream;
       B1  : Natural := SID / 16#0100_0000#;
    begin
       if Header.Reserved_Bit then
@@ -259,7 +259,7 @@ package body Http_Client.HTTP2.Frames is
             if Has_Flag (Header.Flags, 16#08#) then
                if Payload'Length = 0 then
                   return Http_Client.Errors.HTTP2_Frame_Error;
-               elsif Natural (U8 (Payload (Payload'First))) >= Payload'Length then
+               elsif U8 (Payload (Payload'First)) >= Payload'Length then
                   return Http_Client.Errors.HTTP2_Frame_Error;
                end if;
             end if;

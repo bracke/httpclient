@@ -1,12 +1,9 @@
 with Ada.Strings.Unbounded;
 
-with AUnit;
 with AUnit.Assertions;
-with AUnit.Test_Cases;
 
 with Http_Client.Errors;
 with Http_Client.Headers;
-with Http_Client.HTTP2;
 with Http_Client.HTTP2.Connection;
 with Http_Client.HTTP2.Frames;
 with Http_Client.HTTP2.HPACK;
@@ -316,12 +313,14 @@ package body Http_Client.HTTP2.Trailers_Tests is
          "trailer metadata must remain per-stream under multiplexing");
    end Test_Response_Trailers_Interleaved_With_Other_Stream;
 
+   overriding
    function Name (T : Section_Test_Case) return AUnit.Message_String is
       pragma Unreferenced (T);
    begin
       return AUnit.Format ("Http_Client.HTTP2.Trailers_Tests");
    end Name;
 
+   overriding
    procedure Register_Tests (T : in out Section_Test_Case) is
       use AUnit.Test_Cases;
    begin

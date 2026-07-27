@@ -282,7 +282,6 @@ procedure Check_Git_Smart_HTTP_Release is
       new String'("duplicate conflicting Content-Length rejected"),
       new String'("Git packfile-like")];
 
-
    Required_API_Stability_Tokens : constant array (Positive range <>) of String_Access :=
      [new String'("Execute"),
       new String'("Execute_With_Retry"),
@@ -446,7 +445,6 @@ begin
             "compile-targeted Git examples must avoid public example.com origins");
       end;
    end loop;
-
 
    Require_Text
      (Examples & "/git_info_refs_streaming_get.adb",
@@ -853,10 +851,9 @@ begin
       "Header_Too_Large",
       "Phase 3 document must include deterministic trailer-size wording or marker");
 
-
-   -- Phase 16 packaging policy: project-owned C test fixtures are not
-   -- included.  The production OpenSSL bridge remains allowed.  Local
-   -- TLS/CONNECT/SOCKS coverage is restored through Ada task-based fixtures.
+   --  Phase 16 packaging policy: project-owned C test fixtures are not
+   --  included.  The production OpenSSL bridge remains allowed.  Local
+   --  TLS/CONNECT/SOCKS coverage is restored through Ada task-based fixtures.
    if Check_Support.File_Exists (Root & "/tests/src/http_client_tls_fixture.c") then
       Check_Support.Error (Errors, "C TLS test fixture must not be packaged");
    end if;
@@ -948,4 +945,5 @@ begin
       Ada.Command_Line.Set_Exit_Status (Ada.Command_Line.Failure);
    end if;
 end Check_Git_Smart_HTTP_Release;
--- release guard token: HTTP/2 request HPACK should use RFC-style static indexed pseudo-header order before authority literal
+--  release guard token: HTTP/2 request HPACK should use RFC-style static
+--  indexed pseudo-header order before authority literal

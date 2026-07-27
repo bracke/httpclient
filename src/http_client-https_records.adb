@@ -1,5 +1,4 @@
 with Ada.Characters.Handling;
-with Ada.Strings.Unbounded;
 
 package body Http_Client.HTTPS_Records is
    use Ada.Strings.Unbounded;
@@ -274,7 +273,7 @@ package body Http_Client.HTTPS_Records is
                  Target_Name => Null_Unbounded_String,
                  Port => Default_HTTPS_Port,
                  ALPN_Count => 0,
-                 ALPNs => (others => ALPN_Unsupported),
+                 ALPNs => [others => ALPN_Unsupported],
                  Has_ECH => False,
                  Has_IPv4_Hint => False,
                  Has_IPv6_Hint => False);

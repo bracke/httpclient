@@ -3,12 +3,9 @@ with Ada.Strings;
 with Ada.Strings.Fixed;
 with Http_Client.Crypto;
 with Http_Client.Headers;
-with Http_Client.Proxies;
-with Http_Client.Requests;
 
 package body Http_Client.Auth.Digest is
    use Ada.Characters.Handling;
-   use Ada.Strings.Unbounded;
    use type Http_Client.Errors.Result_Status;
 
    Max_Challenge_Length : constant Natural := 8192;
@@ -228,25 +225,37 @@ package body Http_Client.Auth.Digest is
                   end if;
 
                   if Name = "realm" then
-                     if Seen_Realm then return Http_Client.Errors.Authentication_Challenge_Malformed; end if;
+                     if Seen_Realm then
+                        return Http_Client.Errors.Authentication_Challenge_Malformed;
+                     end if;
                      Parsed.Realm := Value; Seen_Realm := True;
                   elsif Name = "nonce" then
-                     if Seen_Nonce then return Http_Client.Errors.Authentication_Challenge_Malformed; end if;
+                     if Seen_Nonce then
+                        return Http_Client.Errors.Authentication_Challenge_Malformed;
+                     end if;
                      Parsed.Nonce := Value; Seen_Nonce := True;
                   elsif Name = "opaque" then
-                     if Seen_Opaque then return Http_Client.Errors.Authentication_Challenge_Malformed; end if;
+                     if Seen_Opaque then
+                        return Http_Client.Errors.Authentication_Challenge_Malformed;
+                     end if;
                      Parsed.Opaque := Value; Seen_Opaque := True;
                   elsif Name = "algorithm" then
-                     if Seen_Algorithm then return Http_Client.Errors.Authentication_Challenge_Malformed; end if;
+                     if Seen_Algorithm then
+                        return Http_Client.Errors.Authentication_Challenge_Malformed;
+                     end if;
                      if not Parse_Algorithm (V, Parsed.Algorithm) then
                         return Http_Client.Errors.Digest_Algorithm_Unsupported;
                      end if;
                      Parsed.Has_Algorithm := True; Seen_Algorithm := True;
                   elsif Name = "qop" then
-                     if Seen_QOP then return Http_Client.Errors.Authentication_Challenge_Malformed; end if;
+                     if Seen_QOP then
+                        return Http_Client.Errors.Authentication_Challenge_Malformed;
+                     end if;
                      Mark_QOP (V, Parsed); Seen_QOP := True;
                   elsif Name = "stale" then
-                     if Seen_Stale then return Http_Client.Errors.Authentication_Challenge_Malformed; end if;
+                     if Seen_Stale then
+                        return Http_Client.Errors.Authentication_Challenge_Malformed;
+                     end if;
                      if Lower (V) = "true" then
                         Parsed.Stale := True;
                      elsif Lower (V) = "false" then
@@ -326,10 +335,10 @@ package body Http_Client.Auth.Digest is
          V   : Natural;
       begin
          for C of Octets loop
-         V := Character'Pos (C);
-         R (P) := Hex ((V / 16) + 1);
-         R (P + 1) := Hex ((V mod 16) + 1);
-         P := P + 2;
+            V := Character'Pos (C);
+            R (P) := Hex ((V / 16) + 1);
+            R (P + 1) := Hex ((V mod 16) + 1);
+            P := P + 2;
          end loop;
          return R;
       end;

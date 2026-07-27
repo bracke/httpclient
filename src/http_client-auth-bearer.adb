@@ -53,7 +53,7 @@ package body Http_Client.Auth.Bearer is
          end if;
          Value (Value'First .. Value'First + Generated'Length - 1) := Generated;
          if Value'Length > Generated'Length then
-            Value (Value'First + Generated'Length .. Value'Last) := (others => ' ');
+            Value (Value'First + Generated'Length .. Value'Last) := [others => ' '];
          end if;
       end;
 

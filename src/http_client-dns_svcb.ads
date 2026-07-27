@@ -26,7 +26,7 @@ package Http_Client.DNS_SVCB is
       Target         : Ada.Strings.Unbounded.Unbounded_String;
       Port           : Natural := 443;
       ALPN_Count     : Natural range 0 .. Max_ALPN_Per_Record := 0;
-      ALPNs          : ALPN_Array := (others => Ada.Strings.Unbounded.Null_Unbounded_String);
+      ALPNs          : ALPN_Array := [others => Ada.Strings.Unbounded.Null_Unbounded_String];
       Has_ECH        : Boolean := False;
       Has_IPv4_Hint  : Boolean := False;
       Has_IPv6_Hint  : Boolean := False;
@@ -38,7 +38,7 @@ package Http_Client.DNS_SVCB is
 
    type Record_Set is record
       Count : Natural range 0 .. Max_Records := 0;
-      Items : Record_Array := (others => <>);
+      Items : Record_Array := [others => <>];
    end record;
 
    type Resolver_Result is record

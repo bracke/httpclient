@@ -18,8 +18,11 @@ is
             case Frame is
                when DATA | HEADERS | UNKNOWN => return Http_Client.Errors.Ok;
                when PUSH_PROMISE =>
-                  if Push_Enabled then return Http_Client.Errors.Ok;
-                  else return Http_Client.Errors.HTTP3_Unsupported; end if;
+                  if Push_Enabled then
+                     return Http_Client.Errors.Ok;
+                  else
+                     return Http_Client.Errors.HTTP3_Unsupported;
+                  end if;
                when others => return Http_Client.Errors.HTTP3_Stream_Error;
             end case;
          when Control_Unidirectional =>

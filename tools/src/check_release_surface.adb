@@ -44,7 +44,8 @@ procedure Check_Release_Surface is
       new String'("Http_Client.URI")];
 
    Experimental : constant array (Positive range <>) of String_Access :=
-     [new String'("Http_Client.HTTP3"), new String'("Http_Client.HTTP3.Body_Streams"), new String'("Http_Client.HTTP3.Frames"),
+     [new String'("Http_Client.HTTP3"), new String'("Http_Client.HTTP3.Body_Streams"),
+      new String'("Http_Client.HTTP3.Frames"),
       new String'("Http_Client.HTTP3.Mapping"), new String'("Http_Client.HTTP3.QPACK"),
       new String'("Http_Client.HTTP3.Settings"), new String'("Http_Client.HTTP3.Streams"),
       new String'("Http_Client.HTTP3.Execution"), new String'("Http_Client.QUIC")];
@@ -53,6 +54,7 @@ procedure Check_Release_Surface is
      [new String'("Http_Client.Crypto"),
       new String'("Http_Client.HTTP2_Execution_Common"),
       new String'("Http_Client.Response_Streams.HTTP2_IO"),
+      new String'("Http_Client.Status_Rules"),
       new String'("Http_Client.TLS"),
       new String'("Http_Client.Zlib_Decompression")];
 
@@ -228,7 +230,8 @@ begin
       while Ada.Directories.More_Entries (Search) loop
          Ada.Directories.Get_Next_Entry (Search, E);
          declare
-            Name : constant String := Package_Name (To_String (Check_Support.Read_File (Ada.Directories.Full_Name (E))));
+            Name : constant String :=
+              Package_Name (To_String (Check_Support.Read_File (Ada.Directories.Full_Name (E))));
          begin
             if Name = "" then
                Check_Support.Error (Errors, "cannot find package declaration in " & Ada.Directories.Full_Name (E));
@@ -305,13 +308,16 @@ begin
    declare
       Aggregate_Body : constant String := To_String (Check_Support.Read_File (Root & "/tests/src/http_suite.adb"));
       Runner       : constant String := To_String (Check_Support.Read_File (Root & "/tests/src/tests.adb"));
-      Coverage     : constant String := To_String (Check_Support.Read_File (Root & "/tools/src/run_aunit_coverage.adb"));
+      Coverage     : constant String := To_String (Check_Support.Read_File (Root & "/tools/src/run_aunit_coverage.a"
+                                                                                   & "db"));
       Reg_Count    : Natural := 0;
       Search       : Ada.Directories.Search_Type;
       E        : Ada.Directories.Directory_Entry_Type;
    begin
       if Check_Support.Contains (Aggregate_Body, "Register_Routine") then
-         Check_Support.Error (Errors, "aggregate offline suite must not contain direct registrations; use section suites");
+         Check_Support.Error
+              (Errors,
+               "aggregate offline suite must not contain direct registrations; use section suites");
       end if;
       if not Check_Support.Contains (Aggregate_Body, "Http_Client.URI.Tests.Section_Test_Case")
         or else not Check_Support.Contains (Aggregate_Body, "Http_Client.HTTP3.Tests.Section_Test_Case")

@@ -1,10 +1,6 @@
 with Ada.Characters.Handling;
-with Ada.Strings.Unbounded;
-
-with Http_Client.Errors;
 
 package body Http_Client.Headers is
-   use Ada.Strings.Unbounded;
    use Http_Client.Errors;
 
    function Lower (Text : String) return String is
@@ -89,7 +85,6 @@ package body Http_Client.Headers is
       return Ok;
    end Add;
 
-
    function Is_HTTP2_Pseudo_Name (Name : String) return Boolean is
    begin
       if Name'Length < 2 or else Name (Name'First) /= ':' then
@@ -126,7 +121,6 @@ package body Http_Client.Headers is
 
       return Ok;
    end Add_HTTP2_Pseudo;
-
 
    function Is_Forbidden_HTTP2_Trailer_Name
      (Name : String;

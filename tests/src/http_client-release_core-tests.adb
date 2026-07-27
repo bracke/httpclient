@@ -444,8 +444,10 @@ package body Http_Client.Release_Core.Tests is
          Max_Frame_Size       => 16_384,
          Max_Header_List_Size => 65_536);
    begin
-      Assert
-        (Http_Client.Version = "1.0.0",
+      --  A runtime Assert here is a tautology GNAT folds away. Compile_Time_Error
+      --  keeps the guard and fails the build the moment the version drifts.
+      pragma Compile_Time_Error
+        (Http_Client.Version /= "1.0.0",
          "The stabilized API should expose the stabilized 1.0 release version string");
 
       Assert
@@ -607,7 +609,7 @@ package body Http_Client.Release_Core.Tests is
         Http_Client.HTTP3.Default_HTTP3_Options;
       QUIC_Options  : Http_Client.QUIC.QUIC_Options :=
         Http_Client.QUIC.Default_QUIC_Options;
-      Policy        : Http_Client.Diagnostics.Redaction_Policy :=
+      Policy : constant Http_Client.Diagnostics.Redaction_Policy :=
         Http_Client.Diagnostics.Default_Redaction_Policy;
       Status        : Http_Client.Errors.Result_Status;
    begin
@@ -753,7 +755,7 @@ package body Http_Client.Release_Core.Tests is
       pragma Unreferenced (Case_Context);
       use Http_Client.Errors;
    begin
-      Assert (Ok = Ok, "Ok result status should compare equal to itself");
+      --  Naming Ok above is the visibility check; comparing it to itself tests nothing.
 
       Assert (Is_Success (Ok), "Ok should be recognized as success");
 
@@ -774,18 +776,17 @@ package body Http_Client.Release_Core.Tests is
       Method : Method_Name := GET;
       Code   : Status_Code := 200;
    begin
-      Assert (Method = GET, "GET method literal should be visible");
+      --  Declaring Method : Method_Name := GET above is the visibility check.
 
       Method := DELETE;
 
-      Assert (Method = DELETE, "DELETE method literal should be usable");
+      --  Assigning DELETE above is the usability check.
 
-      Assert (Code = 200, "HTTP status code subtype should accept 200");
+      --  Declaring Code : Status_Code := 200 above is the acceptance check.
 
       Code := 599;
 
-      Assert
-        (Code = 599, "HTTP status code subtype should accept upper bound 599");
+      --  Assigning 599 above is the acceptance check for the upper bound.
    end Test_Method_And_Status_Code_Types;
 
    overriding

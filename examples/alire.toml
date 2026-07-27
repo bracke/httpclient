@@ -6,50 +6,67 @@ authors = ["Bent Bracke"]
 maintainers = ["Bent Bracke <bent@bracke.dk>"]
 maintainers-logins = ["bracke"]
 licenses = "MIT OR Apache-2.0 WITH LLVM-exception"
-website = ""
-tags = []
+website = "https://github.com/bracke/httpclient"
+tags = ["examples"]
 
 executables = [
-      "alt_svc_parse.adb",
-      "async_submit.adb",
-      "basic_auth.adb",
-      "bearer_auth.adb",
-      "cache_config.adb",
-      "client_certificate_config.adb",
-      "connection_pool_policy.adb",
-      "cookie_session.adb",
-      "decompression_config.adb",
-      "diagnostics_observer.adb",
-      "digest_auth.adb",
-      "enable_http2.adb",
-      "enable_http3_experimental.adb",
-      "encrypted_cache_config.adb",
-      "http_proxy_config.adb",
-      "https_svcb_record.adb",
-      "manual_request.adb",
-      "multipart_upload.adb",
-      "pac_wpad_config.adb",
-      "persistent_cache_config.adb",
-      "protocol_discovery_config.adb",
-      "redirect_client.adb",
-      "retry_policy.adb",
-      "simple_get.adb",
-      "socks_proxy_config.adb",
-      "stabilized_defaults.adb",
-      "status_categories.adb",
-      "git_info_refs_stream.adb",
-      "git_info_refs_https_proxy_stream.adb",
-      "git_info_refs_https_socks_stream.adb",
-      "git_info_refs_http3_buffered.adb",
-      "git_info_refs_http2_buffered.adb",
-      "git_upload_pack_http2_stream.adb",
-      "git_upload_pack_stream.adb",
-      "git_receive_pack_fixed_upload.adb",
-      "git_receive_pack_chunked_upload.adb",
-      "git_receive_pack_chunked_upload_trailers.adb",
-      "git_info_refs_http3_stream.adb",
-      "streaming_download.adb",
-      "streaming_upload.adb"]
+      "alt_svc_parse",
+      "async_submit",
+      "basic_auth",
+      "bearer_auth",
+      "cache_config",
+      "client_certificate_config",
+      "connection_pool_policy",
+      "cookie_session",
+      "decompression_config",
+      "diagnostics_observer",
+      "download_to_file",
+      "digest_auth",
+      "enable_http2",
+      "enable_http3_experimental",
+      "http3_force_no_backend",
+      "http3_prefer_with_fallback",
+      "encrypted_cache_config",
+      "http_proxy_config",
+      "https_svcb_record",
+      "manual_request",
+      "multipart_upload",
+      "pac_wpad_config",
+      "persistent_cache_config",
+      "protocol_discovery_config",
+      "redirect_client",
+      "retry_policy",
+      "simple_get",
+      "socks_proxy_config",
+      "stabilized_defaults",
+      "status_categories",
+      "git_info_refs_stream",
+      "git_info_refs_https_proxy_stream",
+      "git_info_refs_https_socks_stream",
+      "git_info_refs_http3_buffered",
+      "git_info_refs_http2_buffered",
+      "git_upload_pack_http2_stream",
+      "git_upload_pack_stream",
+      "git_receive_pack_fixed_upload",
+      "git_receive_pack_chunked_upload",
+      "git_receive_pack_chunked_upload_trailers",
+      "git_info_refs_http3_stream",
+      "streaming_download",
+      "streaming_upload",
+      "streaming_get_with_cancellation",
+      "git_info_refs_streaming_get",
+      "git_upload_pack_post_buffered",
+      "git_chunked_upload_with_trailers",
+      "git_receive_pack_expect_continue",
+      "git_https_custom_ca",
+      "git_https_proxy_connect",
+      "git_socks5_https",
+      "git_streaming_decompression",
+      "git_http2_streaming_fetch_shape",
+      "git_redirect_policy",
+      "git_retry_policy",
+      "git_streaming_with_timeout_and_cancellation",
+      "git_binary_safe_transport_shape"]
 
 [[depends-on]]
 gnat_native = "=15.2.1"
@@ -58,4 +75,12 @@ gnat_native = "=15.2.1"
 httpclient = "*"
 
 [[pins]]
-httpclient = { path='..' }
+httpclient = { path = ".." }
+
+# Pins are root-only in Alire: this root builds httpclient, which pulls in
+# zlib, which depends on cryptolib, so it must pin cryptolib too.
+[[pins]]
+cryptolib = { path = "../../cryptolib" }
+
+[build-profiles]
+"*" = "development"

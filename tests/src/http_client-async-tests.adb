@@ -326,10 +326,10 @@ package body Http_Client.Async.Tests is
      (T : in out AUnit.Test_Cases.Test_Case'Class)
    is
       pragma Unreferenced (T);
-      Sync_Client  : Http_Client.Clients.Client := Http_Client.Clients.Create;
+      Sync_Client : constant Http_Client.Clients.Client := Http_Client.Clients.Create;
       Async_Client : Http_Client.Async.Async_Client;
       Handle       : Http_Client.Async.Request_Handle;
-      Request      : Http_Client.Requests.Request :=
+      Request : constant Http_Client.Requests.Request :=
         Http_Client.Requests.Default_Request;
       Status       : Http_Client.Errors.Result_Status;
    begin

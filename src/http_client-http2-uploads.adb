@@ -1,5 +1,3 @@
-with Http_Client.HTTP2.Connection;
-with Http_Client.Request_Bodies;
 
 package body Http_Client.HTTP2.Uploads is
    use type Http_Client.Errors.Result_Status;

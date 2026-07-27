@@ -185,12 +185,12 @@ is
       pragma Unreferenced (Status);
    begin
       Status := Serialize
-        ((1 => (SETTINGS_HEADER_TABLE_SIZE, 16#0001#, Header_Table_Size),
+        ([1 => (SETTINGS_HEADER_TABLE_SIZE, 16#0001#, Header_Table_Size),
           2 => (SETTINGS_ENABLE_PUSH, 16#0002#, Push_Value),
           3 => (SETTINGS_MAX_CONCURRENT_STREAMS, 16#0003#, Max_Concurrent_Streams),
           4 => (SETTINGS_INITIAL_WINDOW_SIZE, 16#0004#, Initial_Window_Size),
           5 => (SETTINGS_MAX_FRAME_SIZE, 16#0005#, Max_Frame_Size),
-          6 => (SETTINGS_MAX_HEADER_LIST_SIZE, 16#0006#, Max_Header_List_Size)),
+          6 => (SETTINGS_MAX_HEADER_LIST_SIZE, 16#0006#, Max_Header_List_Size)],
          Payload);
       return To_String (Payload);
    end Initial_Settings_Payload;

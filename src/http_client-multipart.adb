@@ -1,15 +1,10 @@
 with Ada.Directories; use Ada.Directories;
 with Ada.Streams;
 with Ada.Streams.Stream_IO;
-with Ada.Strings.Unbounded;
 
-with Http_Client.Errors;
 with Http_Client.Headers;
-with Http_Client.Request_Bodies;
-with Http_Client.Requests;
 
 package body Http_Client.Multipart is
-   use Ada.Strings.Unbounded;
    use Http_Client.Errors;
 
    CRLF : constant String := Character'Val (13) & Character'Val (10);
@@ -369,7 +364,6 @@ package body Http_Client.Multipart is
       return Ok;
    end Set_Max_Encoded_Length;
 
-
    function Is_Replayable (Form : Multipart_Form) return Boolean is
    begin
       for Part of Form.Parts loop
@@ -508,7 +502,7 @@ package body Http_Client.Multipart is
       return Http_Client.Errors.Result_Status
    is
       Length : Natural := 0;
-      Status : Result_Status := Content_Length (Form, Length);
+      Status : constant Result_Status := Content_Length (Form, Length);
    begin
       Body_Data := Http_Client.Request_Bodies.Empty;
 

@@ -1,12 +1,8 @@
 with Ada.Characters.Handling;
-with Ada.Strings.Unbounded;
 
-with Http_Client.Errors;
 with Http_Client.Headers;
-with Http_Client.URI;
 
 package body Http_Client.Proxies is
-   use Ada.Strings.Unbounded;
    use type Http_Client.Errors.Result_Status;
 
    function Contains_Userinfo (Text : String) return Boolean is
@@ -80,7 +76,6 @@ package body Http_Client.Proxies is
       Host_First      : Natural := 0;
       Host_Last       : Natural := 0;
       Port_Value      : Natural := 1080;
-      Has_Port        : Boolean := False;
       Parsed          : Http_Client.URI.URI_Reference;
       Status          : Http_Client.Errors.Result_Status;
    begin
@@ -130,7 +125,6 @@ package body Http_Client.Proxies is
       for I in reverse Authority_First .. Authority_Last loop
          if Text (I) = ':' then
             Host_Last := I - 1;
-            Has_Port := True;
             if I = Authority_Last then
                return Http_Client.Errors.Invalid_SOCKS_Proxy;
             end if;

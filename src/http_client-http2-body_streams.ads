@@ -3,7 +3,6 @@ with Ada.Streams;
 with Http_Client.Errors;
 with Http_Client.HTTP2.Connection;
 with Http_Client.HTTP2.Frames;
-with Http_Client.HTTP2.Streams;
 
 package Http_Client.HTTP2.Body_Streams is
    --  Release surface: stable public API for 1.0.0.
@@ -88,8 +87,6 @@ package Http_Client.HTTP2.Body_Streams is
    --  terminal status is observed by the caller, this adapter releases stream
    --  bookkeeping where safe; no automatic retry occurs after this public
    --  stream has been returned to the caller.
-
-
 
    function Read_Some
      (B      : in out Body_Stream;

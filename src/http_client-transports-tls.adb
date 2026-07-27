@@ -1,14 +1,7 @@
-with Ada.Strings.Unbounded;
 with Interfaces.C;
 with Interfaces.C.Strings;
-with System;
 
-with Http_Client.Errors;
-with Http_Client.HTTP2;
 with Http_Client.Proxies; use Http_Client.Proxies;
-with Http_Client.Transports.TCP;
-with Http_Client.TLS.Client_Certificates;
-with Http_Client.URI;
 
 package body Http_Client.Transports.TLS is
    use type System.Address;
@@ -202,7 +195,6 @@ package body Http_Client.Transports.TLS is
    begin
       return Contains_NUL (Ada.Strings.Unbounded.To_String (Value));
    end Unbounded_Contains_NUL;
-
 
    function Unbounded_Is_Nonempty
      (Value : Ada.Strings.Unbounded.Unbounded_String) return Boolean
@@ -740,7 +732,6 @@ package body Http_Client.Transports.TLS is
       end if;
    end Map_Read_Status;
 
-
    function SOCKS_Auth_Method_C
      (Proxy : Http_Client.Proxies.Proxy_Config) return C.int
    is
@@ -767,7 +758,6 @@ package body Http_Client.Transports.TLS is
       end if;
    end SOCKS_DNS_Mode_C;
 
-
    function To_C_String_Or_Null
      (Value : Ada.Strings.Unbounded.Unbounded_String)
       return C_Strings.chars_ptr
@@ -780,7 +770,6 @@ package body Http_Client.Transports.TLS is
          return C_Strings.New_String (Text);
       end if;
    end To_C_String_Or_Null;
-
 
    function To_C_String_Preserving_Empty
      (Value : Ada.Strings.Unbounded.Unbounded_String)
@@ -1006,7 +995,6 @@ package body Http_Client.Transports.TLS is
          Force_Close (Item);
          return Http_Client.Errors.Internal_Error;
    end Open;
-
 
    function Open_Through_HTTP_Proxy
      (Item                : in out Connection;
@@ -1426,7 +1414,6 @@ package body Http_Client.Transports.TLS is
          Count := 0;
          return Http_Client.Errors.Read_Failed;
    end Read_Some;
-
 
    function Read_Some_With_Timeout
      (Item       : in out Connection;

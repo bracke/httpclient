@@ -1,8 +1,4 @@
-with Http_Client.Errors;
 with Http_Client.Headers;
-with Http_Client.Proxies;
-with Http_Client.Request_Bodies;
-with Http_Client.Requests;
 package body Http_Client.Auth is
    use type Http_Client.Errors.Result_Status;
 
@@ -117,7 +113,7 @@ package body Http_Client.Auth is
 
          if Value'Length > Generated'Length then
             Value (Value'First + Generated'Length .. Value'Last) :=
-              (others => ' ');
+              [others => ' '];
          end if;
       end;
 

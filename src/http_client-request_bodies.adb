@@ -1,11 +1,4 @@
-with Ada.Streams;
-with Ada.Strings.Unbounded;
-
-with Http_Client.Errors;
-with Http_Client.Headers;
-
 package body Http_Client.Request_Bodies is
-   use Ada.Strings.Unbounded;
    use type Ada.Streams.Stream_Element_Offset;
    use Http_Client.Errors;
 
@@ -86,7 +79,7 @@ package body Http_Client.Request_Bodies is
       Trailers   : Http_Client.Headers.Header_List;
       Replayable : Boolean := False) return Request_Body
    is
-      Result : Request_Body :=
+      Result : constant Request_Body :=
         From_Unknown_Length_Stream (Producer, Replayable);
    begin
       return With_Trailers (Result, Trailers);

@@ -1,13 +1,7 @@
-with Http_Client.Errors;
-with Http_Client.Responses;
-with Http_Client.Requests;
-with Http_Client.Types;
-with Http_Client.Headers;
 
 package body Http_Client.Retry is
    use type Http_Client.Errors.Result_Status;
    use type Http_Client.Types.Method_Name;
-   use type Http_Client.Types.Status_Code;
 
    function Cap
      (Value : Delay_Milliseconds;

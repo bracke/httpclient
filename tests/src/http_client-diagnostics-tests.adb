@@ -671,7 +671,7 @@ package body Http_Client.Diagnostics.Tests is
 
       pragma Unreferenced (Case_Context);
       Context        : aliased Http_Client.Diagnostics.Diagnostics_Context;
-      Event          : Http_Client.Diagnostics.Diagnostic_Event :=
+      Event : constant Http_Client.Diagnostics.Diagnostic_Event :=
         (Kind => Http_Client.Diagnostics.Request_Start, others => <>);
       Options        : constant Http_Client.Clients.Execution_Options :=
         Http_Client.Clients.Default_Execution_Options;

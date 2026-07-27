@@ -1,7 +1,6 @@
 with Http_Client.Diagnostics;
 with Http_Client.Errors;
 with Http_Client.Headers;
-with Http_Client.HTTP3;
 with Http_Client.Requests;
 with Http_Client.Responses;
 

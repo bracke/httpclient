@@ -11,7 +11,7 @@ with Http_Client.URI;
 
 procedure Git_Upload_Pack_HTTP2_Stream is
    Upload_Body : constant Ada.Streams.Stream_Element_Array :=
-     (16#30#, 16#30#, 16#30#, 16#30#);
+     [16#30#, 16#30#, 16#30#, 16#30#];
    URI     : Http_Client.URI.URI_Reference;
    Headers : Http_Client.Headers.Header_List := Http_Client.Headers.Empty;
    Request : Http_Client.Requests.Request;

@@ -1,5 +1,4 @@
 with Ada.Characters.Handling;
-with Ada.Strings.Unbounded;
 
 with Http_Client.URI;
 
@@ -404,7 +403,7 @@ package body Http_Client.Alt_Svc is
          elsif S (Cursor) = ';' then
             declare
                Param_Start : constant Positive := Cursor + 1;
-               Param_End   : Natural := Split_End (S, Param_Start, ';');
+               Param_End : constant Natural := Split_End (S, Param_Start, ';');
             begin
                if Param_End = 0 or else Param_Start > S'Last then
                   return Http_Client.Errors.Invalid_Header;
@@ -489,7 +488,7 @@ package body Http_Client.Alt_Svc is
       Start  : Positive := Header'First;
       Status : Http_Client.Errors.Result_Status;
    begin
-      Result := (Clear => False, Count => 0, Alternatives => (others => <>));
+      Result := (Clear => False, Count => 0, Alternatives => [others => <>]);
       if Header'Length > Default_Max_Header_Length then
          return Http_Client.Errors.Header_Too_Large;
       end if;
@@ -508,7 +507,7 @@ package body Http_Client.Alt_Svc is
       end;
       while Start <= Header'Last loop
          declare
-            Stop : Natural := Split_End (Header, Start, ',');
+            Stop : constant Natural := Split_End (Header, Start, ',');
          begin
             if Stop = 0 then
                return Http_Client.Errors.Invalid_Header;

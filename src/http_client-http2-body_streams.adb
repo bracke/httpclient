@@ -1,11 +1,9 @@
-with Http_Client.HTTP2.Connection;
 with Http_Client.HTTP2.Streams; use Http_Client.HTTP2.Streams;
 
 with Ada.Streams; use Ada.Streams;
 
 package body Http_Client.HTTP2.Body_Streams is
    use type Http_Client.Errors.Result_Status;
-   use type Http_Client.HTTP2.Streams.Stream_State;
 
    function Terminal_Error
      (Status : Http_Client.Errors.Result_Status) return Boolean is
@@ -212,8 +210,6 @@ package body Http_Client.HTTP2.Body_Streams is
          return B.Last_Result;
       end if;
    end Read_Some;
-
-
 
    function Read_Some
      (B      : in out Body_Stream;

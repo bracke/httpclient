@@ -3,7 +3,6 @@ with Http_Client.Clients;
 with Http_Client.Errors;
 
 procedure Cache_Config is
-   use type Http_Client.Errors.Result_Status;
    Store  : aliased Http_Client.Cache.Cache_Store;
    Config : Http_Client.Clients.Client_Configuration :=
      Http_Client.Clients.Default_Client_Configuration;

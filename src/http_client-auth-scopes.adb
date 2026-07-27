@@ -1,9 +1,5 @@
-with Ada.Strings.Unbounded;
-with Http_Client.Errors;
-with Http_Client.URI;
 
 package body Http_Client.Auth.Scopes is
-   use Ada.Strings.Unbounded;
 
    function Create_Origin
      (URI   : Http_Client.URI.URI_Reference;

@@ -1,13 +1,4 @@
-with Ada.Streams;
-with Ada.Strings.Unbounded;
-
-with Http_Client.Errors;
-with Http_Client.Headers;
-with Http_Client.Types;
-
 package body Http_Client.Responses is
-   use Ada.Strings.Unbounded;
-   use type Ada.Streams.Stream_Element_Offset;
    use Http_Client.Errors;
 
    CR : constant Character := Character'Val (13);
@@ -45,7 +36,6 @@ package body Http_Client.Responses is
    begin
       return To_String (Item.Reason_Value);
    end Reason_Phrase;
-
 
    function Version (Item : Response) return HTTP_Version is
    begin
@@ -452,7 +442,7 @@ package body Http_Client.Responses is
       Context : Parse_Context) return Boolean is
    begin
       return Context.Request_Was_HEAD
-        or else (Status >= 100 and then Status <= 199)
+        or else Status <= 199   --  Status_Code starts at 100
         or else Status = 204
         or else Status = 205
         or else Status = 304;

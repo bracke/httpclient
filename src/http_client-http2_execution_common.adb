@@ -1,12 +1,9 @@
 with Ada.Strings.Unbounded; use Ada.Strings.Unbounded;
 
-with Http_Client.HTTP2.Frames;
-
 package body Http_Client.HTTP2_Execution_Common is
    use type Http_Client.Errors.Result_Status;
    use type Http_Client.Request_Bodies.Body_Kind;
    use type Http_Client.Types.Method_Name;
-   use type Http_Client.Types.Status_Code;
 
    function Has_Flag (Flags : Natural; Mask : Natural) return Boolean is
    begin
@@ -73,7 +70,7 @@ package body Http_Client.HTTP2_Execution_Common is
       Code           : Http_Client.Types.Status_Code) return Boolean is
    begin
       return Request_Method = Http_Client.Types.HEAD
-        or else (Code >= 100 and then Code <= 199)
+        or else Code <= 199   --  Status_Code starts at 100
         or else Code = 204
         or else Code = 205
         or else Code = 304;
@@ -107,7 +104,9 @@ package body Http_Client.HTTP2_Execution_Common is
       Increment : Natural) return String
    is
    begin
-      if Increment = 0 or else Increment > 16#7FFF_FFFF# then
+      --  Increment is Natural, whose upper bound is already 2**31-1 here;
+      --  only the zero case can occur.
+      if Increment = 0 then
          return "";
       end if;
 

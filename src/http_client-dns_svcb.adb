@@ -1,5 +1,4 @@
 with Ada.Characters.Handling;
-with Ada.Strings.Unbounded;
 
 package body Http_Client.DNS_SVCB is
    use Ada.Strings.Unbounded;
@@ -274,7 +273,7 @@ package body Http_Client.DNS_SVCB is
                  Target => Null_Unbounded_String,
                  Port => 443,
                  ALPN_Count => 0,
-                 ALPNs => (others => Null_Unbounded_String),
+                 ALPNs => [others => Null_Unbounded_String],
                  Has_ECH => False,
                  Has_IPv4_Hint => False,
                  Has_IPv6_Hint => False,

@@ -67,11 +67,11 @@ jobs:
         working-directory: httpclient/examples
         run: alr --non-interactive build
       - name: Compile API stability smoke
-        working-directory: httpclient
-        run: alr exec -- gprbuild -P tests/api_stability/api_stability.gpr
+        working-directory: httpclient/tests/api_stability
+        run: alr --non-interactive build
       - name: Compile release tools
-        working-directory: httpclient
-        run: alr exec -- gprbuild -P tools/tools.gpr
+        working-directory: httpclient/tools
+        run: alr --non-interactive build
       - name: Run release surface checks
         working-directory: httpclient
         run: ./tools/bin/check_release_surface

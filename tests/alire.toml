@@ -6,8 +6,8 @@ authors = ["Bent Bracke"]
 maintainers = ["Bent Bracke <bent@bracke.dk>"]
 maintainers-logins = ["bracke"]
 licenses = "MIT OR Apache-2.0 WITH LLVM-exception"
-website = ""
-tags = []
+website = "https://github.com/bracke/httpclient"
+tags = ["tests"]
 
 executables = ["tests"]
 
@@ -18,7 +18,15 @@ gnat_native = "=15.2.1"
 httpclient = "*"
 
 [[pins]]
-httpclient = { path='..' }
+httpclient = { path = ".." }
+
+# Pins are root-only in Alire: this root builds httpclient, which pulls in
+# zlib, which depends on cryptolib, so it must pin cryptolib too.
+[[pins]]
+cryptolib = { path = "../../cryptolib" }
 
 [[depends-on]]
 aunit = "^26.0.0"
+
+[build-profiles]
+"*" = "development"

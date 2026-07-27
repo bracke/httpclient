@@ -48,7 +48,7 @@ package Http_Client.Alt_Svc is
    type Parse_Result is record
       Clear        : Boolean := False;
       Count        : Natural range 0 .. Max_Alternatives_Per_Header := 0;
-      Alternatives : Alternative_Array := (others => <>);
+      Alternatives : Alternative_Array := [others => <>];
    end record;
    --  Parsed Alt-Svc result. Clear represents the exact `clear` directive.
 

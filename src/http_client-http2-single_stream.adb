@@ -8,15 +8,11 @@ with Http_Client.HTTP2.Mapping;
 with Http_Client.HTTP2.Settings;
 with Http_Client.Request_Bodies;
 with Http_Client.Types; use Http_Client.Types;
-with Http_Client.Transports.TLS;
 
 package body Http_Client.HTTP2.Single_Stream is
    package H2_Common renames Http_Client.HTTP2_Execution_Common;
    use type Http_Client.Errors.Result_Status;
-   use type Http_Client.HTTP2.HTTP2_Mode;
    use type Http_Client.HTTP2.Frames.Frame_Type;
-
-   CRLF : constant String := Character'Val (13) & Character'Val (10);
 
    function Has_Flag (Flags : Natural; Mask : Natural) return Boolean
       renames H2_Common.Has_Flag;
@@ -93,15 +89,6 @@ package body Http_Client.HTTP2.Single_Stream is
       Position := Last + 1;
       return Http_Client.Errors.Ok;
    end Next_Frame;
-
-   function Decimal_Image (Code : Http_Client.Types.Status_Code) return String is
-      N : constant Natural := Natural (Code);
-   begin
-      return String'
-        (1 => Character'Val (Character'Pos ('0') + (N / 100) mod 10),
-         2 => Character'Val (Character'Pos ('0') + (N / 10) mod 10),
-         3 => Character'Val (Character'Pos ('0') + N mod 10));
-   end Decimal_Image;
 
    function Parse_Natural (Text : String; Value : out Natural) return Boolean
       renames H2_Common.Parse_Natural;

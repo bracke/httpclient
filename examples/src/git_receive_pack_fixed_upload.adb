@@ -14,8 +14,8 @@ procedure Git_Receive_Pack_Fixed_Upload is
    use type Ada.Streams.Stream_Element_Offset;
 
    Body_Bytes : constant Ada.Streams.Stream_Element_Array :=
-     (16#30#, 16#30#, 16#30#, 16#38#, 16#70#, 16#75#, 16#73#, 16#68#,
-      16#00#, 16#FF#, 16#0D#, 16#0A#);
+     [16#30#, 16#30#, 16#30#, 16#38#, 16#70#, 16#75#, 16#73#, 16#68#,
+      16#00#, 16#FF#, 16#0D#, 16#0A#];
    Producer : aliased Example_Helpers.Static_Body_Producer;
    URI     : Http_Client.URI.URI_Reference;
    Headers : Http_Client.Headers.Header_List := Http_Client.Headers.Empty;

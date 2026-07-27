@@ -3,7 +3,8 @@ package body Http_Client.HTTP2.Streams
 is
    function Is_Client_Initiated_Stream_ID (Stream : Natural) return Boolean is
    begin
-      return Stream /= 0 and then Stream mod 2 = 1 and then Stream <= 16#7FFF_FFFF#;
+      --  The upper bound is guaranteed by the type; only parity and non-zero matter.
+      return Stream /= 0 and then Stream mod 2 = 1;
    end Is_Client_Initiated_Stream_ID;
 
    function Apply

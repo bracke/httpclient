@@ -4,7 +4,6 @@ with Http_Client.Types;
 
 procedure Retry_Policy is
    use type Http_Client.Errors.Result_Status;
-   use type Http_Client.Retry.Delay_Milliseconds;
    Options : Http_Client.Retry.Retry_Options :=
      Http_Client.Retry.Default_Retry_Options;
    D : Http_Client.Retry.Delay_Milliseconds;

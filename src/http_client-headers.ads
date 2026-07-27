@@ -38,7 +38,6 @@ package Http_Client.Headers is
    --  @param Value Candidate header field value.
    --  @return True when Value is safe to store as a raw field value.
 
-
    function Is_HTTP2_Pseudo_Name (Name : String) return Boolean;
    --  Return True when Name is an HTTP/2 pseudo-header field name.
    --
@@ -76,7 +75,6 @@ package Http_Client.Headers is
    --  @param Name Header field name.
    --  @param Value Header field value.
    --  @return Ok when appended, otherwise Invalid_Header.
-
 
    function Add_HTTP2_Pseudo
      (List  : in out Header_List;

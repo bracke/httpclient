@@ -1,5 +1,3 @@
-with Http_Client.Errors;
-with Http_Client.QUIC;
 
 package body Http_Client.HTTP3
   with SPARK_Mode => On

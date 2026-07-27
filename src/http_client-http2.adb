@@ -1,4 +1,3 @@
-with Http_Client.Errors;
 
 package body Http_Client.HTTP2
   with SPARK_Mode => On
@@ -63,14 +62,7 @@ is
       end if;
 
       if Options.Flow_Control_Update_Threshold = 0
-        or else Options.Flow_Control_Update_Threshold > 16#7FFF_FFFF#
         or else Options.Upload_Flow_Control_Timeout_MS = 0
-      then
-         return Http_Client.Errors.Invalid_Configuration;
-      end if;
-
-      if Options.Initial_Stream_Window_Size > 16#7FFF_FFFF#
-        or else Options.Initial_Connection_Window_Size > 16#7FFF_FFFF#
       then
          return Http_Client.Errors.Invalid_Configuration;
       end if;

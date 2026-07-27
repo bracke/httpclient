@@ -1,4 +1,3 @@
-with Ada.Streams;
 
 package body Http_Client.Binary_Test_Data is
    use type Ada.Streams.Stream_Element_Offset;

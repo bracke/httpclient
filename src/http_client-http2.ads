@@ -1,4 +1,3 @@
-with Ada.Strings.Unbounded;
 
 with Http_Client.Errors;
 
@@ -48,6 +47,11 @@ is
       Protocol_Unsupported);
    --  Normalized ALPN result.
 
+   subtype Flow_Control_Size is Natural range 0 .. 16#7FFF_FFFF#;
+   --  RFC 9113 caps flow-control windows and thresholds at 2**31-1. Stating
+   --  it as a subtype makes the bound hold on any platform, instead of
+   --  relying on Natural'Last happening to be 2**31-1 here.
+
    type HTTP2_Options is record
       Mode                   : HTTP2_Mode := HTTP2_Disabled;
       Max_Frame_Size         : Natural := 16_384;
@@ -61,13 +65,13 @@ is
       Max_Total_Queued_Body_Bytes : Natural := 67_108_864;
       Max_Active_Streamed_Responses : Natural := 1;
       Max_Active_Upload_Streams     : Natural := 1;
-      Flow_Control_Update_Threshold : Natural := 16_384;
+      Flow_Control_Update_Threshold : Flow_Control_Size := 16_384;
       Upload_Flow_Control_Timeout_MS : Natural := 30_000;
       Allow_Unknown_Length_HTTP2_Bodies : Boolean := False;
       Enable_Streaming_Decompression : Boolean := False;
       Local_Max_Concurrent_Streams : Natural := 1;
-      Initial_Stream_Window_Size   : Natural := 1_048_576;
-      Initial_Connection_Window_Size : Natural := 1_048_576;
+      Initial_Stream_Window_Size   : Flow_Control_Size := 1_048_576;
+      Initial_Connection_Window_Size : Flow_Control_Size := 1_048_576;
    end record;
    --  Conservative HTTP/2 protocol options.
    --

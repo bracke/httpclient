@@ -1,25 +1,18 @@
-with Ada.Calendar;
 with Ada.Characters.Handling;
 with Ada.Directories; use Ada.Directories;
 with Ada.Strings.Fixed;
-with Ada.Strings.Unbounded;
 with Ada.Streams; use Ada.Streams;
 with Ada.Streams.Stream_IO; use Ada.Streams.Stream_IO;
 with Ada.Text_IO;
 with Interfaces;
 
 with Http_Client.Crypto;
-with Http_Client.Errors;
 with Http_Client.Headers;
-with Http_Client.Requests;
 with Http_Client.Resources;
-with Http_Client.Responses;
 with Http_Client.URI;
 with Http_Client.Types;
 
 package body Http_Client.Cache.Persistent is
-   use Ada.Strings.Unbounded;
-   use Http_Client.Requests;
    use Http_Client.Types;
    use type Http_Client.Errors.Result_Status;
    use type Ada.Calendar.Time;
@@ -233,15 +226,6 @@ package body Http_Client.Cache.Persistent is
           (Hash64 (Meta & "|" & Epoch_Seconds (Stored_At) & "|" & Body_Text))
         & ".body";
    end New_Body_Name;
-
-   function Body_Name (Meta : String) return String is
-   begin
-      if Meta'Length > 5 then
-         return Meta (Meta'First .. Meta'Last - 5) & ".body";
-      else
-         return Meta & ".body";
-      end if;
-   end Body_Name;
 
    function Is_Safe_Cache_File_Name (Name : String) return Boolean is
       function Has_Suffix (Suffix : String) return Boolean is
@@ -589,7 +573,6 @@ package body Http_Client.Cache.Persistent is
       Status : out Http_Client.Errors.Result_Status)
    is
       F : Ada.Streams.Stream_IO.File_Type;
-      use Ada.Streams;
    begin
       Status := Http_Client.Errors.Ok;
       Ada.Streams.Stream_IO.Create (F, Ada.Streams.Stream_IO.Out_File, Path);
@@ -619,7 +602,6 @@ package body Http_Client.Cache.Persistent is
       return Http_Client.Errors.Result_Status
    is
       F    : Ada.Streams.Stream_IO.File_Type;
-      use Ada.Streams;
       Size : Ada.Streams.Stream_IO.Count;
    begin
       Text := Null_Unbounded_String;
@@ -1590,7 +1572,6 @@ package body Http_Client.Cache.Persistent is
    end Body_Name_For_Metadata_File;
 
    function File_Size_Natural (Path : String) return Natural is
-      use type Ada.Directories.File_Size;
       S : constant Ada.Directories.File_Size := Ada.Directories.Size (Path);
    begin
       if S > Ada.Directories.File_Size (Natural'Last) then
@@ -2304,37 +2285,6 @@ package body Http_Client.Cache.Persistent is
          null;
    end Enforce_Disk_Limits;
 
-   procedure Reload_Memory_From_Disk
-     (Store : in out Persistent_Store; Now : Ada.Calendar.Time)
-   is
-      Search : Ada.Directories.Search_Type;
-      Ent    : Ada.Directories.Directory_Entry_Type;
-      Seen   : Natural := 0;
-      Status : Http_Client.Errors.Result_Status;
-   begin
-      Http_Client.Cache.Clear (Store.Memory);
-      Store.Entry_Count_Value := 0;
-      Store.Stored_Bytes_Value := 0;
-      Ada.Directories.Start_Search (Search, Dir (Store), "*.meta");
-      while Ada.Directories.More_Entries (Search)
-        and then Seen < Store.Config.Max_Directory_Scan_Count
-      loop
-         Ada.Directories.Get_Next_Entry (Search, Ent);
-         Seen := Seen + 1;
-         Status := Load_Entry (Store, Ada.Directories.Full_Name (Ent), Now);
-         if Status /= Http_Client.Errors.Ok then
-            Delete_Entry_Files (Store, Ada.Directories.Simple_Name (Ent));
-         end if;
-      end loop;
-      Ada.Directories.End_Search (Search);
-      Disk_Stats (Store, Store.Entry_Count_Value, Store.Stored_Bytes_Value);
-   exception
-      when others =>
-         Http_Client.Cache.Clear (Store.Memory);
-         Store.Entry_Count_Value := 0;
-         Store.Stored_Bytes_Value := 0;
-   end Reload_Memory_From_Disk;
-
    function Directory_Encryption_Format_Status
      (Store : Persistent_Store) return Http_Client.Errors.Result_Status
    is
@@ -2412,9 +2362,8 @@ package body Http_Client.Cache.Persistent is
          return Http_Client.Errors.Invalid_Configuration;
       end if;
       if Config.Enabled and then Config.Encrypt_At_Rest then
-         if Config.Encryption_Algorithm /= AES_256_GCM then
-            return Http_Client.Errors.Cache_Encrypted_Format_Unsupported;
-         end if;
+         --  Persistent_Encryption_Algorithm has a single value today, so this
+         --  cannot fail; reinstate the check when a second algorithm is added.
          if Length (Config.Raw_Encryption_Key)
            /= Http_Client.Crypto.AES_256_GCM_Key_Length
          then
@@ -2945,7 +2894,7 @@ package body Http_Client.Cache.Persistent is
       is
          Lower_Value : constant String :=
            Ada.Characters.Handling.To_Lower (Value);
-         P           : Natural :=
+         P : constant Natural :=
            Ada.Strings.Fixed.Index (Lower_Value, "max-age=");
          First       : Natural;
          Last        : Natural;

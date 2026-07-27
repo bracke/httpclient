@@ -1,0 +1,30 @@
+name = "api_stability"
+description = "API stability compile check for httpclient"
+version = "1.0.0"
+
+authors = ["Bent Bracke"]
+maintainers = ["Bent Bracke <bent@bracke.dk>"]
+maintainers-logins = ["bracke"]
+licenses = "MIT OR Apache-2.0 WITH LLVM-exception"
+website = "https://github.com/bracke/httpclient"
+tags = ["tests", "api"]
+
+executables = ["api_stability_compile"]
+project-files = ["api_stability.gpr"]
+
+[[depends-on]]
+gnat_native = "=15.2.1"
+
+[[depends-on]]
+httpclient = "*"
+
+[[pins]]
+httpclient = { path = "../.." }
+
+# Pins are root-only in Alire: this root builds httpclient, which pulls in
+# zlib, which depends on cryptolib, so it must pin cryptolib too.
+[[pins]]
+cryptolib = { path = "../../../cryptolib" }
+
+[build-profiles]
+"*" = "development"

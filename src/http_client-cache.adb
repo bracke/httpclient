@@ -2,15 +2,12 @@ with Ada.Containers;
 with Ada.Characters.Handling;
 with Ada.Strings;
 with Ada.Strings.Fixed;
-with Ada.Strings.Unbounded;
 
-with Http_Client.Headers;
 with Http_Client.Request_Bodies;
 with Http_Client.Types; use Http_Client.Types;
 with Http_Client.URI;
 
 package body Http_Client.Cache is
-   use Ada.Strings.Unbounded;
    use type Ada.Calendar.Time;
    use type Ada.Containers.Count_Type;
    use type Http_Client.Errors.Result_Status;
@@ -191,7 +188,6 @@ package body Http_Client.Cache is
 
       return False;
    end Directive_Value;
-
 
    function Parse_Natural_Digits (Text : String; Value : out Natural) return Boolean is
       Acc : Natural := 0;
@@ -491,7 +487,6 @@ package body Http_Client.Cache is
 
       pragma Unreferenced (Ignored);
    end Add_Conditional_Validators;
-
 
    function Header_Natural
      (Headers : Http_Client.Headers.Header_List;

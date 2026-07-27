@@ -69,7 +69,6 @@ package Http_Client.HTTP2.Single_Stream is
    --  Client_Bytes. The resulting
    --  response is mapped into the existing buffered response model.
 
-
    function Execute_TLS
      (Connection : in out Http_Client.Transports.TLS.Connection;
       Request    : Http_Client.Requests.Request;

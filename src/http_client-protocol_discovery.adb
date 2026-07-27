@@ -1,8 +1,6 @@
 with Ada.Characters.Handling;
-with Ada.Strings.Unbounded;
 
 package body Http_Client.Protocol_Discovery is
-   use Ada.Strings.Unbounded;
    use Ada.Calendar;
    use Http_Client.Errors;
    use Http_Client.HTTP3;
@@ -39,9 +37,8 @@ package body Http_Client.Protocol_Discovery is
      (Options : Discovery_Options) return Http_Client.Errors.Result_Status
    is
    begin
-      if Options.Maximum_Alt_Svc_Entries = 0
-        or else Options.Maximum_Alt_Svc_Entries > Max_Cache_Entries
-        or else Options.Maximum_Alternatives_Per_Origin = 0
+      --  Both fields are Positive, so the "= 0" arms can never hold.
+      if Options.Maximum_Alt_Svc_Entries > Max_Cache_Entries
         or else Options.Maximum_Alternatives_Per_Origin > Max_Alternatives_Per_Origin
       then
          return Http_Client.Errors.Invalid_Configuration;
@@ -55,12 +52,12 @@ package body Http_Client.Protocol_Discovery is
    is
       pragma Unreferenced (Options);
    begin
-      Cache := (Entries => (others => <>), Count => 0);
+      Cache := (Entries => [others => <>], Count => 0);
    end Initialize;
 
    procedure Clear (Cache : in out Discovery_Cache) is
    begin
-      Cache := (Entries => (others => <>), Count => 0);
+      Cache := (Entries => [others => <>], Count => 0);
    end Clear;
 
    function Entry_Count (Cache : Discovery_Cache) return Natural is
@@ -163,7 +160,7 @@ package body Http_Client.Protocol_Discovery is
          Cache.Entries (Index).Key := Key;
          Cache.Count := Cache.Count + 1;
       else
-         Cache.Entries (Index).Alternatives := (others => <>);
+         Cache.Entries (Index).Alternatives := [others => <>];
          Cache.Entries (Index).Count := 0;
       end if;
       for I in 1 .. Parsed.Count loop

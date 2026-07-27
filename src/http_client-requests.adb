@@ -1,13 +1,4 @@
-with Ada.Strings.Unbounded;
-
-with Http_Client.Errors;
-with Http_Client.Headers;
-with Http_Client.Request_Bodies;
-with Http_Client.Types;
-with Http_Client.URI;
-
 package body Http_Client.Requests is
-   use Ada.Strings.Unbounded;
    use Http_Client.Errors;
    use Http_Client.Types;
 

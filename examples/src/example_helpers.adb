@@ -1,5 +1,3 @@
-with Ada.Streams;
-with Http_Client.Errors;
 
 with Ada.Unchecked_Deallocation;
 

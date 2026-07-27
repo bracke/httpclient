@@ -1,7 +1,6 @@
 with Ada.Calendar;
 with Ada.Strings.Unbounded;
 
-with Http_Client.Cache;
 with Http_Client.Errors;
 with Http_Client.Requests;
 with Http_Client.Responses;
@@ -269,7 +268,6 @@ package Http_Client.Cache.Persistent is
    --  semantics remain owned by Http_Client.Cache.
 
 private
-   use Ada.Strings.Unbounded;
 
    type Persistent_Config_Holder is record
       Enabled                   : Boolean := False;

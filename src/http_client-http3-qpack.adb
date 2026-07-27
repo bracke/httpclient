@@ -1,7 +1,5 @@
 with Ada.Characters.Handling;
 with Ada.Strings.Unbounded; use Ada.Strings.Unbounded;
-with Interfaces;
-with Http_Client.Errors;
 
 package body Http_Client.HTTP3.QPACK is
    use type Http_Client.Errors.Result_Status;
@@ -218,13 +216,21 @@ package body Http_Client.HTTP3.QPACK is
       end if;
       Pos := Data'First + 1;
       Status := Decode_String_Literal (Data (Pos .. Data'Last), Name, Used_Name);
-      if Status /= Http_Client.Errors.Ok then return Status; end if;
+      if Status /= Http_Client.Errors.Ok then
+         return Status;
+      end if;
       Pos := Pos + Used_Name;
-      if Pos > Data'Last then return Http_Client.Errors.Incomplete_Message; end if;
+      if Pos > Data'Last then
+         return Http_Client.Errors.Incomplete_Message;
+      end if;
       Status := Decode_String_Literal (Data (Pos .. Data'Last), Val, Used_Val);
-      if Status /= Http_Client.Errors.Ok then return Status; end if;
+      if Status /= Http_Client.Errors.Ok then
+         return Status;
+      end if;
       Status := Validate_Header_Name (To_String (Name));
-      if Status /= Http_Client.Errors.Ok then return Status; end if;
+      if Status /= Http_Client.Errors.Ok then
+         return Status;
+      end if;
       Field :=
         (Name      => Name,
          Value     => Val,

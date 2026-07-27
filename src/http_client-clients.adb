@@ -1,46 +1,23 @@
-with Ada.Calendar;
 with Ada.Directories;
 with Ada.Streams.Stream_IO;
 with Ada.Text_IO;
 with Ada.Characters.Handling;
 with Ada.Strings;
 with Ada.Strings.Fixed;
-with Ada.Strings.Unbounded;
 with Ada.Unchecked_Deallocation;
 
 with Interfaces.C;
 with Interfaces.C.Strings;
 
-with Http_Client.Cache;
-with Http_Client.Cancellation;
-with Http_Client.Cache.Persistent;
-with Http_Client.Connection_Pools;
-with Http_Client.Cookies;
 with Http_Client.Crypto;
-with Http_Client.Decompression;
-with Http_Client.Diagnostics;
-with Http_Client.Errors;
-with Http_Client.Headers;
-with Http_Client.HTTP3;
-with Http_Client.HTTP3.Execution;
 with Http_Client.HTTP1;
 with Http_Client.HTTP1.Reader;
 with Http_Client.HTTP2;
 with Http_Client.HTTP2.Single_Stream;
-with Http_Client.Proxies;
-with Http_Client.Proxy_Discovery;
-with Http_Client.Protocol_Discovery;
-with Http_Client.Requests;
 with Http_Client.Request_Bodies;
-with Http_Client.Retry;
-with Http_Client.Responses;
-with Http_Client.Response_Streams;
-with Http_Client.Transports.TCP;
-with Http_Client.Transports.TLS;
 with Http_Client.Transports.SOCKS;
 with Http_Client.TLS.Client_Certificates;
 with Http_Client.Types;
-with Http_Client.URI;
 
 package body Http_Client.Clients is
    package C renames Interfaces.C;
@@ -60,20 +37,16 @@ package body Http_Client.Clients is
    use type Http_Client.Proxy_Discovery.Proxy_Precedence;
    use type Http_Client.Types.Method_Name;
    use type Http_Client.Proxies.Proxy_Kind;
-   use type Http_Client.URI.TCP_Port;
    use type Http_Client.HTTP1.Request_Target_Mode;
    use type Http_Client.HTTP2.Selected_Protocol;
    use type Http_Client.HTTP2.HTTP2_Mode;
    use type Http_Client.HTTP3.HTTP3_Mode;
-   use type Http_Client.Proxies.Proxy_Kind;
    use type Http_Client.Retry.Delay_Hook_Access;
    use type Http_Client.Request_Bodies.Body_Kind;
-   use type Http_Client.Diagnostics.Context_Access;
    use type Http_Client.Transports.TCP.Timeout_Milliseconds;
    use type Ada.Directories.File_Size;
    use type Ada.Directories.File_Kind;
    use type Ada.Streams.Stream_Element_Offset;
-
 
    function Hex_Image (Value : Natural) return String is
       Hex_Digits : constant String := "0123456789abcdef";
@@ -93,7 +66,6 @@ package body Http_Client.Clients is
 
       return Temp (Last + 1 .. Temp'Last);
    end Hex_Image;
-
 
    function Resume_Validator
      (ETag          : String;
@@ -179,7 +151,6 @@ package body Http_Client.Clients is
       when others =>
          return False;
    end Request_Uses_Client_Certificate;
-
 
    procedure Apply_Protocol_Policy
      (Configuration : in out Client_Configuration)
@@ -384,8 +355,6 @@ package body Http_Client.Clients is
       return Text'Length;
    end Header_Section_Byte_Count;
 
-
-
    function Parse_Content_Length
      (Text  : String;
       Value : out Natural) return Boolean
@@ -544,8 +513,6 @@ package body Http_Client.Clients is
       return Parse_Content_Length
         (Trimmed (Trimmed'First + Prefix'Length .. Trimmed'Last), Total_Size);
    end Parse_Unsatisfied_Content_Range;
-
-
 
    function Request_Expects_100_Continue
      (Request : Http_Client.Requests.Request) return Boolean
@@ -821,7 +788,7 @@ package body Http_Client.Clients is
                end if;
 
                if Size > Options.Max_Body_Size
-                 or else Natural (Length (Decoded)) > Options.Max_Body_Size - Size
+                 or else Length (Decoded) > Options.Max_Body_Size - Size
                then
                   return Http_Client.Errors.Response_Too_Large;
                end if;
@@ -879,8 +846,8 @@ package body Http_Client.Clients is
 
                   if Body_Status = Http_Client.Errors.Ok and then Complete then
                      if Header_Text'Length > Options.Max_Response_Size
-                       or else Natural (Length (Decoded)) > Options.Max_Body_Size
-                       or else Natural (Length (Decoded)) >
+                       or else Length (Decoded) > Options.Max_Body_Size
+                       or else Length (Decoded) >
                          Options.Max_Response_Size - Header_Text'Length
                      then
                         return Http_Client.Errors.Response_Too_Large;
@@ -937,7 +904,7 @@ package body Http_Client.Clients is
 
                         declare
                            Length_Image : constant String :=
-                             Natural'Image (Natural (Length (Decoded)));
+                             Natural'Image (Length (Decoded));
                         begin
                            Append
                              (Decoded_Header,
@@ -972,7 +939,7 @@ package body Http_Client.Clients is
                      Body_Buffer
                        (Body_Buffer'First .. Body_Buffer'First + Body_Count - 1));
 
-                  if Natural (Length (Raw_Chunks)) > Options.Max_Response_Size
+                  if Length (Raw_Chunks) > Options.Max_Response_Size
                   then
                      return Http_Client.Errors.Response_Too_Large;
                   end if;
@@ -1099,7 +1066,6 @@ package body Http_Client.Clients is
          return Http_Client.Errors.Internal_Error;
    end Wait_For_100_Continue;
 
-
    function Create return Client is
       Result : Client;
    begin
@@ -1123,7 +1089,6 @@ package body Http_Client.Clients is
    begin
       return Item.Initialized;
    end Is_Initialized;
-
 
    function Port_Image (Port : Http_Client.URI.TCP_Port) return String is
       Image : constant String := Natural'Image (Natural (Port));
@@ -1193,7 +1158,6 @@ package body Http_Client.Clients is
 
       return "/";
    end Directory_Path;
-
 
    function Path_Before_Query (Text : String) return String is
    begin
@@ -1756,7 +1720,6 @@ package body Http_Client.Clients is
            (Wire_Request, Output, Target_Mode);
       end if;
    end Serialized_Request;
-
 
    function Write_Chunked_Upload_TCP
      (Connection   : in out Http_Client.Transports.TCP.Connection;
@@ -2522,7 +2485,7 @@ package body Http_Client.Clients is
       Raw_Response : Unbounded_String := Null_Unbounded_String;
       Status       : Http_Client.Errors.Result_Status;
       Request_ID   : Http_Client.Diagnostics.Diagnostic_ID := 0;
-      Connection_ID: Http_Client.Diagnostics.Diagnostic_ID := 0;
+      Connection_ID : Http_Client.Diagnostics.Diagnostic_ID := 0;
       Request_Start_Time : Ada.Calendar.Time := Ada.Calendar.Time_Of (1970, 1, 1);
 
       function Read_TCP_Response is new Http_Client.HTTP1.Reader.Read_Response
@@ -2982,7 +2945,7 @@ package body Http_Client.Clients is
       function Execute_TLS return Http_Client.Errors.Result_Status
       is
          Connection    : TLS_Connection_Access := null;
-         Effective_TLS : Http_Client.Transports.TLS.TLS_Options :=
+         Effective_TLS : constant Http_Client.Transports.TLS.TLS_Options :=
            Effective_TLS_Options_For_Request (Request, Options);
          Pool_Key      : Http_Client.Connection_Pools.Pool_Key;
          Reused_Connection : Boolean := False;
@@ -3528,7 +3491,6 @@ package body Http_Client.Clients is
          end if;
    end Execute;
 
-
    function Request_Has_Cache_Token
      (Request : Http_Client.Requests.Request;
       Token   : String) return Boolean
@@ -3892,7 +3854,6 @@ package body Http_Client.Clients is
          return Http_Client.Errors.Internal_Error;
    end Execute_With_Cache;
 
-
    function Execute_With_Persistent_Cache
      (Item      : Client;
       Request   : Http_Client.Requests.Request;
@@ -4131,7 +4092,6 @@ package body Http_Client.Clients is
          Metadata.Source := Http_Client.Cache.Cache_Bypassed;
          return Http_Client.Errors.Internal_Error;
    end Execute_With_Persistent_Cache;
-
 
    function Execute_With_Retry
      (Item      : Client;
@@ -4378,7 +4338,6 @@ package body Http_Client.Clients is
          Retries   => Retries);
    end Execute_Once_With_Retry;
 
-
    function Execute_Decoded
      (Item          : Client;
       Request       : Http_Client.Requests.Request;
@@ -4465,7 +4424,6 @@ package body Http_Client.Clients is
          Options  => Options);
    end Execute_Once;
 
-
    function Execute_Decoded_Once
      (Request       : Http_Client.Requests.Request;
       Result        : out Http_Client.Decompression.Decoded_Response;
@@ -4484,7 +4442,6 @@ package body Http_Client.Clients is
          Decompression => Decompression);
    end Execute_Decoded_Once;
 
-
    function Execute_Following_Redirects
      (Item             : Client;
       Request          : Http_Client.Requests.Request;
@@ -4495,7 +4452,7 @@ package body Http_Client.Clients is
    is
       Current_Request : Http_Client.Requests.Request := Request;
       Current_URI     : Http_Client.URI.URI_Reference;
-      Current_Response: Http_Client.Responses.Response;
+      Current_Response : Http_Client.Responses.Response;
       Status          : Http_Client.Errors.Result_Status;
       Count           : Natural := 0;
    begin
@@ -4968,7 +4925,6 @@ package body Http_Client.Clients is
          Retries        => Retries);
    end Execute_Once_With_Redirects_And_Retry;
 
-
    function Is_Forbidden_Default_Header (Name : String) return Boolean is
       Lower : constant String := Ada.Characters.Handling.To_Lower (Name);
    begin
@@ -5201,7 +5157,6 @@ package body Http_Client.Clients is
    begin
       Http_Client.Protocol_Discovery.Clear (Item.Discovery_Cache);
    end Clear_Discovery_Cache;
-
 
    function Set_Default_Header
      (Configuration : in out Client_Configuration;
@@ -5879,7 +5834,6 @@ package body Http_Client.Clients is
          return Http_Client.Errors.Internal_Error;
    end Execute;
 
-
    function Reject_Uninitialized_Client
      (Item   : Client;
       Result : out Client_Result) return Boolean
@@ -6084,102 +6038,102 @@ package body Http_Client.Clients is
          end Open_With_Pre_Header_Retry;
       begin
 
-      if Effective_Config.Redirects.Follow_Redirects then
-         declare
-            Current_Request : Http_Client.Requests.Request := Effective_Request;
-            Current_URI     : Http_Client.URI.URI_Reference :=
-              Http_Client.Requests.URI (Effective_Request);
-            Count           : Natural := 0;
-         begin
-            loop
-               Status := Open_With_Pre_Header_Retry
-                 (Request_To_Open => Current_Request,
-                  Final_URI       => Current_URI,
-                  Redirect_Count  => Count);
-               if Status /= Http_Client.Errors.Ok then
-                  return Status;
-               end if;
-
-               exit when not Status_Is_Followed_Redirect
-                 (Http_Client.Response_Streams.Status_Code (Stream));
-
-               declare
-                  Headers  : constant Http_Client.Headers.Header_List :=
-                    Http_Client.Response_Streams.Headers (Stream);
-                  Location : constant String :=
-                    Http_Client.Headers.Get (Headers, "Location");
-                  Target   : Http_Client.URI.URI_Reference;
-                  Next     : Http_Client.Requests.Request;
-                  Ignored  : Http_Client.Errors.Result_Status;
-               begin
-                  Ignored := Http_Client.Response_Streams.Close (Stream);
-                  pragma Unreferenced (Ignored);
-
-                  if not Http_Client.Headers.Contains (Headers, "Location") then
-                     return Http_Client.Errors.Invalid_Redirect;
-                  end if;
-
-                  if Count >= Effective_Config.Redirects.Max_Redirects then
-                     return Http_Client.Errors.Too_Many_Redirects;
-                  end if;
-
-                  Status := Resolve_Location (Current_URI, Location, Target);
+         if Effective_Config.Redirects.Follow_Redirects then
+            declare
+               Current_Request : Http_Client.Requests.Request := Effective_Request;
+               Current_URI     : Http_Client.URI.URI_Reference :=
+                 Http_Client.Requests.URI (Effective_Request);
+               Count           : Natural := 0;
+            begin
+               loop
+                  Status := Open_With_Pre_Header_Retry
+                    (Request_To_Open => Current_Request,
+                     Final_URI       => Current_URI,
+                     Redirect_Count  => Count);
                   if Status /= Http_Client.Errors.Ok then
                      return Status;
                   end if;
 
-                  if Http_Client.URI.Requires_TLS (Current_URI)
-                    and then not Http_Client.URI.Requires_TLS (Target)
-                    and then not Effective_Config.Redirects.Allow_HTTPS_To_HTTP_Redirects
-                  then
-                     return Http_Client.Errors.Redirect_Downgrade_Blocked;
-                  end if;
-
-                  Status := Build_Redirected_Request
-                    (Current_Request => Current_Request,
-                     Current_URI     => Current_URI,
-                     Target_URI      => Target,
-                     Status_Code     => Http_Client.Response_Streams.Status_Code (Stream),
-                     Redirects       => Effective_Config.Redirects,
-                     Next_Request    => Next);
-                  if Status /= Http_Client.Errors.Ok then
-                     return Status;
-                  end if;
+                  exit when not Status_Is_Followed_Redirect
+                    (Http_Client.Response_Streams.Status_Code (Stream));
 
                   declare
-                     Emit_Status : constant Http_Client.Errors.Result_Status :=
-                       Emit_Diagnostic
-                         (Effective_Config.Execution,
-                          (Kind           => Http_Client.Diagnostics.Redirect_Decision,
-                           Redirect_Count => Count + 1,
-                           Status_Code    => Natural (Http_Client.Response_Streams.Status_Code (Stream)),
-                           URI_Or_Origin  => Http_Client.Diagnostics.To_Text
-                             (Http_Client.URI.Scheme (Target) & "://" & Http_Client.URI.Authority_Host (Target)),
-                           Header_Name    => Http_Client.Diagnostics.To_Text ("Location"),
-                           Header_Value   => Http_Client.Diagnostics.To_Text (Location),
-                           Header_Redacted => False,
-                           Message        => Http_Client.Diagnostics.To_Text
-                       (Http_Client.URI.Image (Target) & Character'Val (10) & Location),
-                           others         => <>));
+                     Headers  : constant Http_Client.Headers.Header_List :=
+                       Http_Client.Response_Streams.Headers (Stream);
+                     Location : constant String :=
+                       Http_Client.Headers.Get (Headers, "Location");
+                     Target   : Http_Client.URI.URI_Reference;
+                     Next     : Http_Client.Requests.Request;
+                     Ignored  : Http_Client.Errors.Result_Status;
                   begin
-                     if Emit_Status /= Http_Client.Errors.Ok then
-                        return Emit_Status;
+                     Ignored := Http_Client.Response_Streams.Close (Stream);
+                     pragma Unreferenced (Ignored);
+
+                     if not Http_Client.Headers.Contains (Headers, "Location") then
+                        return Http_Client.Errors.Invalid_Redirect;
                      end if;
+
+                     if Count >= Effective_Config.Redirects.Max_Redirects then
+                        return Http_Client.Errors.Too_Many_Redirects;
+                     end if;
+
+                     Status := Resolve_Location (Current_URI, Location, Target);
+                     if Status /= Http_Client.Errors.Ok then
+                        return Status;
+                     end if;
+
+                     if Http_Client.URI.Requires_TLS (Current_URI)
+                       and then not Http_Client.URI.Requires_TLS (Target)
+                       and then not Effective_Config.Redirects.Allow_HTTPS_To_HTTP_Redirects
+                     then
+                        return Http_Client.Errors.Redirect_Downgrade_Blocked;
+                     end if;
+
+                     Status := Build_Redirected_Request
+                       (Current_Request => Current_Request,
+                        Current_URI     => Current_URI,
+                        Target_URI      => Target,
+                        Status_Code     => Http_Client.Response_Streams.Status_Code (Stream),
+                        Redirects       => Effective_Config.Redirects,
+                        Next_Request    => Next);
+                     if Status /= Http_Client.Errors.Ok then
+                        return Status;
+                     end if;
+
+                     declare
+                        Emit_Status : constant Http_Client.Errors.Result_Status :=
+                          Emit_Diagnostic
+                            (Effective_Config.Execution,
+                             (Kind           => Http_Client.Diagnostics.Redirect_Decision,
+                              Redirect_Count => Count + 1,
+                              Status_Code    => Natural (Http_Client.Response_Streams.Status_Code (Stream)),
+                              URI_Or_Origin  => Http_Client.Diagnostics.To_Text
+                                (Http_Client.URI.Scheme (Target) & "://" & Http_Client.URI.Authority_Host (Target)),
+                              Header_Name    => Http_Client.Diagnostics.To_Text ("Location"),
+                              Header_Value   => Http_Client.Diagnostics.To_Text (Location),
+                              Header_Redacted => False,
+                              Message        => Http_Client.Diagnostics.To_Text
+                          (Http_Client.URI.Image (Target) & Character'Val (10) & Location),
+                              others         => <>));
+                     begin
+                        if Emit_Status /= Http_Client.Errors.Ok then
+                           return Emit_Status;
+                        end if;
+                     end;
+
+                     Count := Count + 1;
+                     Current_Request := Next;
+                     Current_URI := Target;
                   end;
+               end loop;
 
-                  Count := Count + 1;
-                  Current_Request := Next;
-                  Current_URI := Target;
-               end;
-            end loop;
+               return Http_Client.Errors.Ok;
+            end;
+         end if;
 
-            return Http_Client.Errors.Ok;
-         end;
-      end if;
-
-      return Open_With_Pre_Header_Retry
-        (Request_To_Open => Effective_Request,
-         Final_URI       => Http_Client.URI.Create_Unchecked (""));
+         return Open_With_Pre_Header_Retry
+           (Request_To_Open => Effective_Request,
+            Final_URI       => Http_Client.URI.Create_Unchecked (""));
       end;
    end Execute_Stream;
 
@@ -6284,7 +6238,6 @@ package body Http_Client.Clients is
          URL    => URL,
          Result => Result);
    end Head;
-
 
    function Content_Length_Value
      (Headers : Http_Client.Headers.Header_List;
@@ -6395,8 +6348,6 @@ package body Http_Client.Clients is
      with Import, Convention => C, External_Name => "http_client_fsync_path";
 
    function Fsync_Open_Path (Path : String; Is_Directory : Boolean) return Boolean is
-      use type C.int;
-      use type C_Strings.chars_ptr;
       C_Path : C_Strings.chars_ptr := C_Strings.Null_Ptr;
       Result : C.int := 0;
    begin
@@ -6437,7 +6388,6 @@ package body Http_Client.Clients is
       when others =>
          null;
    end Fsync_Parent_Directory_Best_Effort;
-
 
    function Install_File_Atomically
      (Source_Path        : String;
@@ -6574,6 +6524,8 @@ package body Http_Client.Clients is
          declare
             Cleanup_Status : constant Http_Client.Errors.Result_Status :=
               Delete_Ordinary_File_If_Present (Temp_Path);
+            pragma Unreferenced (Cleanup_Status);
+            --  Best-effort cleanup on an error path; its status adds nothing.
          begin
             null;
          end;
@@ -6594,6 +6546,8 @@ package body Http_Client.Clients is
          declare
             Cleanup_Status : constant Http_Client.Errors.Result_Status :=
               Delete_Ordinary_File_If_Present (Temp_Path);
+            pragma Unreferenced (Cleanup_Status);
+            --  Best-effort cleanup on an error path; its status adds nothing.
          begin
             null;
          end;
@@ -6691,7 +6645,6 @@ package body Http_Client.Clients is
          null;
    end Cleanup_Download_Target;
 
-
    function Is_SHA256_Hex (Text : String) return Boolean is
    begin
       if Text'Length /= 64 then
@@ -6709,7 +6662,6 @@ package body Http_Client.Clients is
 
       return True;
    end Is_SHA256_Hex;
-
 
    function Report_Download_Progress
      (Options       : Download_Options;
@@ -7053,10 +7005,8 @@ package body Http_Client.Clients is
                     (Raw, Start, Content_Range_Last_Byte, Content_Range_Final_Size)
                     or else Start /= Resume_Offset
                   then
+                     --  Already failing; a close error cannot improve the outcome.
                      Close_Status := Http_Client.Response_Streams.Close (Stream);
-                     if Close_Status /= Http_Client.Errors.Ok then
-                        null;
-                     end if;
                      Result.Status := Http_Client.Errors.Protocol_Error;
                      Result.Final_Size := Resume_Offset;
                      return Result.Status;
@@ -7080,10 +7030,8 @@ package body Http_Client.Clients is
                   Status := Content_Length_Value
                     (Http_Client.Response_Streams.Headers (Stream), Ignored_Length);
                   if Status /= Http_Client.Errors.Ok then
+                     --  Already failing; a close error cannot improve the outcome.
                      Close_Status := Http_Client.Response_Streams.Close (Stream);
-                     if Close_Status /= Http_Client.Errors.Ok then
-                        null;
-                     end if;
                      Result.Status := Status;
                      Result.Final_Size := Resume_Offset;
                      return Result.Status;
@@ -7140,10 +7088,8 @@ package body Http_Client.Clients is
                   return Http_Client.Errors.Ok;
                end;
             else
+               --  Already failing; a close error cannot improve the outcome.
                Close_Status := Http_Client.Response_Streams.Close (Stream);
-               if Close_Status /= Http_Client.Errors.Ok then
-                  null;
-               end if;
                Result.Status := Http_Client.Errors.Protocol_Error;
                Result.Final_Size := Resume_Offset;
                return Result.Status;
@@ -7157,10 +7103,8 @@ package body Http_Client.Clients is
          Status := Content_Length_Value
            (Http_Client.Response_Streams.Headers (Stream), Length);
          if Status /= Http_Client.Errors.Ok then
+            --  Already failing; a close error cannot improve the outcome.
             Close_Status := Http_Client.Response_Streams.Close (Stream);
-            if Close_Status /= Http_Client.Errors.Ok then
-               null;
-            end if;
             Result.Status := Status;
             Result.Final_Size := Resume_Offset;
             return Result.Status;
@@ -7171,10 +7115,8 @@ package body Http_Client.Clients is
                Combined_Size : Natural := 0;
             begin
                if not Natural_Sum (Resume_Offset, Length, Combined_Size) then
+                  --  Already failing; a close error cannot improve the outcome.
                   Close_Status := Http_Client.Response_Streams.Close (Stream);
-                  if Close_Status /= Http_Client.Errors.Ok then
-                     null;
-                  end if;
                   Result.Status := Http_Client.Errors.Response_Too_Large;
                   Result.Final_Size := Resume_Offset;
                   return Result.Status;
@@ -7202,20 +7144,16 @@ package body Http_Client.Clients is
                Expected_End : Natural := 0;
             begin
                if not Natural_Sum (Resume_Offset, Length, Expected_End) then
+                  --  Already failing; a close error cannot improve the outcome.
                   Close_Status := Http_Client.Response_Streams.Close (Stream);
-                  if Close_Status /= Http_Client.Errors.Ok then
-                     null;
-                  end if;
                   Result.Status := Http_Client.Errors.Response_Too_Large;
                   Result.Final_Size := Resume_Offset;
                   return Result.Status;
                elsif Content_Range_Last_Byte = Natural'Last
                  or else Content_Range_Last_Byte + 1 /= Expected_End
                then
+                  --  Already failing; a close error cannot improve the outcome.
                   Close_Status := Http_Client.Response_Streams.Close (Stream);
-                  if Close_Status /= Http_Client.Errors.Ok then
-                     null;
-                  end if;
                   Result.Status := Http_Client.Errors.Protocol_Error;
                   Result.Final_Size := Resume_Offset;
                   return Result.Status;
@@ -7228,10 +7166,8 @@ package body Http_Client.Clients is
              (Http_Client.Response_Streams.Status_Code (Stream) < 200
               or else Http_Client.Response_Streams.Status_Code (Stream) > 299)
          then
+            --  Already failing; a close error cannot improve the outcome.
             Close_Status := Http_Client.Response_Streams.Close (Stream);
-            if Close_Status /= Http_Client.Errors.Ok then
-               null;
-            end if;
             Result.Status := Http_Client.Errors.Protocol_Error;
             return Result.Status;
          end if;
@@ -7240,10 +7176,8 @@ package body Http_Client.Clients is
            and then Total_Size > 0
            and then Total_Size /= Options.Expected_Size
          then
+            --  Already failing; a close error cannot improve the outcome.
             Close_Status := Http_Client.Response_Streams.Close (Stream);
-            if Close_Status /= Http_Client.Errors.Ok then
-               null;
-            end if;
             Result.Status := Http_Client.Errors.Integrity_Check_Failed;
             Result.Final_Size := Resume_Offset;
             return Result.Status;
@@ -7258,10 +7192,8 @@ package body Http_Client.Clients is
                        and then Total_Size > 0
                        and then Total_Size > Options.Max_Download_Size))
          then
+            --  Already failing; a close error cannot improve the outcome.
             Close_Status := Http_Client.Response_Streams.Close (Stream);
-            if Close_Status /= Http_Client.Errors.Ok then
-               null;
-            end if;
             Result.Status := Http_Client.Errors.Response_Too_Large;
             Result.Final_Size := Resume_Offset;
             return Result.Status;
@@ -7275,10 +7207,8 @@ package body Http_Client.Clients is
          Final_Path => Final_Path,
          Status     => Status);
       if Status /= Http_Client.Errors.Ok then
+         --  Already failing; a close error cannot improve the outcome.
          Close_Status := Http_Client.Response_Streams.Close (Stream);
-         if Close_Status /= Http_Client.Errors.Ok then
-            null;
-         end if;
          Result.Status := Status;
          return Status;
       end if;
@@ -7311,10 +7241,8 @@ package body Http_Client.Clients is
                Ada.Streams.Stream_IO.Close (File);
                Opened_File := False;
             end if;
+            --  Already failing; a close error cannot improve the outcome.
             Close_Status := Http_Client.Response_Streams.Close (Stream);
-            if Close_Status /= Http_Client.Errors.Ok then
-               null;
-            end if;
             Cleanup_Download_Target (To_String (Actual_Path), Options);
             Result.Status := Status;
             Result.Bytes_Written := Written;
@@ -7338,10 +7266,8 @@ package body Http_Client.Clients is
                then
                   Ada.Streams.Stream_IO.Close (File);
                   Opened_File := False;
+                  --  Already failing; a close error cannot improve the outcome.
                   Close_Status := Http_Client.Response_Streams.Close (Stream);
-                  if Close_Status /= Http_Client.Errors.Ok then
-                     null;
-                  end if;
                   Cleanup_Download_Target (To_String (Actual_Path), Options);
                   Result.Status := Http_Client.Errors.Response_Too_Large;
                   Result.Bytes_Written := Written;
@@ -7367,10 +7293,8 @@ package body Http_Client.Clients is
                if Status /= Http_Client.Errors.Ok then
                   Ada.Streams.Stream_IO.Close (File);
                   Opened_File := False;
+                  --  Already failing; a close error cannot improve the outcome.
                   Close_Status := Http_Client.Response_Streams.Close (Stream);
-                  if Close_Status /= Http_Client.Errors.Ok then
-                     null;
-                  end if;
                   Cleanup_Download_Target (To_String (Actual_Path), Options);
                   Result.Status := Status;
                   Result.Bytes_Written := Written;

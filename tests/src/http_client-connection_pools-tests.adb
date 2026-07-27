@@ -338,7 +338,7 @@ package body Http_Client.Connection_Pools.Tests is
       URI_A       : Http_Client.URI.URI_Reference;
       URI_B       : Http_Client.URI.URI_Reference;
       Status      : Http_Client.Errors.Result_Status;
-      TLS_A       : Http_Client.Transports.TLS.TLS_Options :=
+      TLS_A : constant Http_Client.Transports.TLS.TLS_Options :=
         Http_Client.Transports.TLS.Default_TLS_Options;
       TLS_B       : Http_Client.Transports.TLS.TLS_Options :=
         Http_Client.Transports.TLS.Default_TLS_Options;

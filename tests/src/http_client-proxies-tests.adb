@@ -839,7 +839,7 @@ package body Http_Client.Proxies.Tests is
       Headers       : Http_Client.Headers.Header_List :=
         Http_Client.Headers.Empty;
       Request       : Http_Client.Requests.Request;
-      Client        : Http_Client.Clients.Client := Http_Client.Clients.Create;
+      Client : constant Http_Client.Clients.Client := Http_Client.Clients.Create;
       Result        : Http_Client.Clients.Client_Result;
       Status        : Http_Client.Errors.Result_Status;
       Captured_Text : Unbounded_String;

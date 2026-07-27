@@ -1,25 +1,16 @@
-with Ada.Calendar;
 with Ada.Characters.Handling;
-with Ada.Strings.Unbounded;
 
-with Http_Client.Errors;
 with Http_Client.Headers;
-with Http_Client.Proxies;
-with Http_Client.Requests;
+with Http_Client.Status_Rules;
 with Http_Client.Resources;
-with Http_Client.Responses;
-with Http_Client.Transports.TLS;
 with Http_Client.TLS.Client_Certificates;
 with Http_Client.Types;
-with Http_Client.URI;
 
 package body Http_Client.Connection_Pools is
-   use Ada.Strings.Unbounded;
    use type Ada.Calendar.Time;
    use type Http_Client.Proxies.Proxy_Kind;
    use type Http_Client.Proxies.SOCKS5_Authentication_Method;
    use type Http_Client.Proxies.SOCKS5_DNS_Mode;
-   use type Http_Client.URI.TCP_Port;
    use type Http_Client.URI.Host_Kind;
    use type Http_Client.Responses.HTTP_Version;
    use type Http_Client.Types.Method_Name;
@@ -40,7 +31,6 @@ package body Http_Client.Connection_Pools is
    begin
       return Ada.Characters.Handling.To_Lower (Text);
    end Lower;
-
 
    function Secret_Fingerprint (Text : Unbounded_String) return Natural is
       --  Bounded rolling fingerprint over the credential text. This is not a security primitive and
@@ -71,7 +61,6 @@ package body Http_Client.Connection_Pools is
          return Natural (Elapsed);
       end if;
    end Seconds_Elapsed;
-
 
    function Key_For
      (URI      : Http_Client.URI.URI_Reference;
@@ -327,16 +316,6 @@ package body Http_Client.Connection_Pools is
       return False;
    end Has_Header_Token;
 
-   function No_Body_Status
-     (Code : Http_Client.Types.Status_Code) return Boolean
-   is
-   begin
-      return (Code >= 100 and then Code <= 199)
-        or else Code = 204
-        or else Code = 205
-        or else Code = 304;
-   end No_Body_Status;
-
    function Request_Permits_Persistent_Reuse
      (Request : Http_Client.Requests.Request) return Boolean
    is
@@ -401,7 +380,7 @@ package body Http_Client.Connection_Pools is
       end if;
 
       return Http_Client.Requests.Method (Request) = Http_Client.Types.HEAD
-        or else No_Body_Status (Code);
+        or else Http_Client.Status_Rules.No_Body_Status (Code);
    exception
       when others =>
          return False;

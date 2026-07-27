@@ -1,7 +1,6 @@
 with Ada.Strings.Unbounded;
 
 with Http_Client.Errors;
-with Http_Client.Proxies;
 with Http_Client.URI;
 
 package Http_Client.Proxies.SOCKS is

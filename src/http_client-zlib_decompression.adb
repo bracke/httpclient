@@ -1,7 +1,4 @@
 with Ada.Streams;
-with Ada.Strings.Unbounded;
-
-with Zlib;
 
 package body Http_Client.Zlib_Decompression is
    use Ada.Strings.Unbounded;
@@ -49,7 +46,7 @@ package body Http_Client.Zlib_Decompression is
    function To_Bytes (Input : String) return Ada.Streams.Stream_Element_Array is
    begin
       if Input'Length = 0 then
-         return (1 .. 0 => 0);
+         return [1 .. 0 => 0];
       end if;
 
       declare

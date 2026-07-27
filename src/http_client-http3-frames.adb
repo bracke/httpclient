@@ -1,6 +1,4 @@
 with Ada.Strings.Unbounded; use Ada.Strings.Unbounded;
-with Interfaces;
-with Http_Client.Errors;
 
 package body Http_Client.HTTP3.Frames
   with SPARK_Mode => On

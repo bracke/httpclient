@@ -3,12 +3,8 @@ with Ada.Directories; use Ada.Directories;
 with Ada.Streams;
 with Ada.Streams.Stream_IO;
 with Ada.Strings.Fixed;
-with Ada.Strings.Unbounded;
-
-with Http_Client.URI;
 
 package body Http_Client.Proxy_Discovery is
-   use Ada.Strings.Unbounded;
    use type Http_Client.Errors.Result_Status;
 
    function Lower (Text : String) return String is
@@ -154,7 +150,7 @@ package body Http_Client.Proxy_Discovery is
          return;
       end if;
 
-      if Decision.Count >= Max_Proxy_Candidates
+      if Decision.Count = Max_Proxy_Candidates
         or else Decision.Count >= Options.Limits.Max_Candidates
       then
          Status := Http_Client.Errors.Cache_Limit_Exceeded;
@@ -243,7 +239,7 @@ package body Http_Client.Proxy_Discovery is
    end Parse_Endpoint;
 
    function First_Return_String (Text : String; Start : Positive := 1) return String is
-      R : Natural := Ada.Strings.Fixed.Index (Text, "return", From => Start);
+      R : constant Natural := Ada.Strings.Fixed.Index (Text, "return", From => Start);
       Q1 : Natural := 0;
       Q2 : Natural := 0;
    begin
@@ -335,14 +331,12 @@ package body Http_Client.Proxy_Discovery is
       return Match_At (Text'First, Pattern'First);
    end Match_Sh_Expression;
 
-
    function Validate
      (Options : Discovery_Options) return Http_Client.Errors.Result_Status is
    begin
       if Options.Limits.Max_Script_Size = 0
         or else Options.Limits.Max_Return_Length = 0
         or else Options.Limits.Max_Token_Length = 0
-        or else Options.Limits.Max_Candidates = 0
         or else Options.Limits.Max_Candidates > Max_Proxy_Candidates
         or else Options.Limits.Max_Evaluation_Steps = 0
         or else Options.Limits.Max_WPAD_Attempts = 0
@@ -359,7 +353,7 @@ package body Http_Client.Proxy_Discovery is
 
    function Empty_Decision return Route_Decision is
    begin
-      return (Count => 0, Items => (others => (others => <>)));
+      return (Count => 0, Items => [others => (others => <>)]);
    end Empty_Decision;
 
    function Direct_Decision return Route_Decision is
@@ -607,8 +601,8 @@ package body Http_Client.Proxy_Discovery is
       declare
          Host       : constant String := Http_Client.URI.Host (Target);
          URL        : constant String := Http_Client.URI.Image (Target);
-         Cond_Index : Natural := Ada.Strings.Fixed.Index (Script_Lower, "if");
-         Ret        : Unbounded_String := Null_Unbounded_String;
+         Cond_Index : constant Natural := Ada.Strings.Fixed.Index (Script_Lower, "if");
+         Ret : Unbounded_String := Null_Unbounded_String;
       begin
          if Cond_Index /= 0 then
             if Ada.Strings.Fixed.Index (Script_Lower, "dnsdomainis", From => Cond_Index) /= 0 then
@@ -661,7 +655,6 @@ package body Http_Client.Proxy_Discovery is
       when others =>
          return Fail (Http_Client.Errors.Invalid_Proxy);
    end Evaluate_PAC;
-
 
    function Resolve_PAC_Script
      (Script  : String;

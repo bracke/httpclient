@@ -1,7 +1,5 @@
-with Interfaces;
 with Ada.Strings.Unbounded; use Ada.Strings.Unbounded;
 with Http_Client.HTTP3.Frames;
-with Http_Client.Errors;
 
 package body Http_Client.HTTP3.Settings
   with SPARK_Mode => On
@@ -68,25 +66,41 @@ is
       Settings := Default_Settings;
       while Pos <= Payload'Last loop
          Status := Http_Client.HTTP3.Frames.Decode_Varint (Payload (Pos .. Payload'Last), ID, Used);
-         if Status /= Http_Client.Errors.Ok then return Http_Client.Errors.HTTP3_Settings_Error; end if;
+         if Status /= Http_Client.Errors.Ok then
+            return Http_Client.Errors.HTTP3_Settings_Error;
+         end if;
          Pos := Pos + Used;
-         if Pos > Payload'Last then return Http_Client.Errors.HTTP3_Settings_Error; end if;
+         if Pos > Payload'Last then
+            return Http_Client.Errors.HTTP3_Settings_Error;
+         end if;
          Status := Http_Client.HTTP3.Frames.Decode_Varint (Payload (Pos .. Payload'Last), Val, Used);
-         if Status /= Http_Client.Errors.Ok then return Http_Client.Errors.HTTP3_Settings_Error; end if;
+         if Status /= Http_Client.Errors.Ok then
+            return Http_Client.Errors.HTTP3_Settings_Error;
+         end if;
          Pos := Pos + Used;
 
          if Setting_ID (ID) = SETTINGS_QPACK_MAX_TABLE_CAPACITY then
-            if Seen_QCap then return Http_Client.Errors.HTTP3_Settings_Error; end if;
+            if Seen_QCap then
+               return Http_Client.Errors.HTTP3_Settings_Error;
+            end if;
             Seen_QCap := True;
-            if Val > Interfaces.Unsigned_64 (Natural'Last) then return Http_Client.Errors.HTTP3_Settings_Error; end if;
+            if Val > Interfaces.Unsigned_64 (Natural'Last) then
+               return Http_Client.Errors.HTTP3_Settings_Error;
+            end if;
             Settings.QPACK_Max_Table_Capacity := Natural (Val);
          elsif Setting_ID (ID) = SETTINGS_QPACK_BLOCKED_STREAMS then
-            if Seen_QBlk then return Http_Client.Errors.HTTP3_Settings_Error; end if;
+            if Seen_QBlk then
+               return Http_Client.Errors.HTTP3_Settings_Error;
+            end if;
             Seen_QBlk := True;
-            if Val > Interfaces.Unsigned_64 (Natural'Last) then return Http_Client.Errors.HTTP3_Settings_Error; end if;
+            if Val > Interfaces.Unsigned_64 (Natural'Last) then
+               return Http_Client.Errors.HTTP3_Settings_Error;
+            end if;
             Settings.QPACK_Blocked_Streams := Natural (Val);
          elsif Setting_ID (ID) = SETTINGS_MAX_FIELD_SECTION_SIZE then
-            if Seen_Max then return Http_Client.Errors.HTTP3_Settings_Error; end if;
+            if Seen_Max then
+               return Http_Client.Errors.HTTP3_Settings_Error;
+            end if;
             Seen_Max := True;
             if Val = 0
               or else Val > Interfaces.Unsigned_64 (Natural'Last)
@@ -95,11 +109,15 @@ is
             end if;
             Settings.Max_Field_Section_Size := Natural (Val);
          elsif Setting_ID (ID) = SETTINGS_ENABLE_CONNECT_PROTOCOL then
-            if Seen_Conn or else Val > 1 then return Http_Client.Errors.HTTP3_Settings_Error; end if;
+            if Seen_Conn or else Val > 1 then
+               return Http_Client.Errors.HTTP3_Settings_Error;
+            end if;
             Seen_Conn := True;
             Settings.Enable_Connect_Protocol := Val = 1;
          elsif Setting_ID (ID) = SETTINGS_H3_DATAGRAM then
-            if Seen_Dgram or else Val > 1 then return Http_Client.Errors.HTTP3_Settings_Error; end if;
+            if Seen_Dgram or else Val > 1 then
+               return Http_Client.Errors.HTTP3_Settings_Error;
+            end if;
             Seen_Dgram := True;
             Settings.H3_Datagram := Val = 1;
          else

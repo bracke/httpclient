@@ -468,9 +468,11 @@ package body Http_Client.HTTP2.Tests is
       Parsed  : Ada.Strings.Unbounded.Unbounded_String;
       Encoded : Ada.Strings.Unbounded.Unbounded_String;
    begin
-      Assert
+      --  Both sides are static, so a runtime Assert is folded away.
+      --  Compile_Time_Error keeps the guard where it can actually fire.
+      pragma Compile_Time_Error
         (Http_Client.HTTP2.Client_Connection_Preface
-         = "PRI * HTTP/2.0"
+         /= "PRI * HTTP/2.0"
            & Character'Val (13)
            & Character'Val (10)
            & Character'Val (13)
@@ -502,10 +504,10 @@ package body Http_Client.HTTP2.Tests is
          "SETTINGS payloads must be multiples of six octets");
       Assert
         (Http_Client.HTTP2.Settings.Serialize
-           ((1 =>
+           ([1 =>
                (Http_Client.HTTP2.Settings.SETTINGS_INITIAL_WINDOW_SIZE,
                 16#0004#,
-                16#7FFF_FFFF#)),
+                16#7FFF_FFFF#)],
             Encoded)
          = Http_Client.Errors.Ok,
          "maximum SETTINGS_INITIAL_WINDOW_SIZE should serialize");
@@ -1155,8 +1157,8 @@ package body Http_Client.HTTP2.Tests is
          return Http_Client.Errors.Result_Status
       is
          Payload   : constant String := "abcdef";
-         Remaining : Natural := Payload'Length - Item.Position;
-         Chunk     : Natural := Natural'Min (Remaining, Buffer'Length);
+         Remaining : constant Natural := Payload'Length - Item.Position;
+         Chunk : constant Natural := Natural'Min (Remaining, Buffer'Length);
       begin
          if Chunk = 0 then
             Count := 0;
@@ -3386,8 +3388,8 @@ package body Http_Client.HTTP2.Tests is
          return Http_Client.Errors.Result_Status
       is
          Payload   : constant String := "abcdef";
-         Remaining : Natural := Payload'Length - Item.Position;
-         Chunk     : Natural := Natural'Min (Remaining, Buffer'Length);
+         Remaining : constant Natural := Payload'Length - Item.Position;
+         Chunk : constant Natural := Natural'Min (Remaining, Buffer'Length);
       begin
          if Chunk = 0 then
             Count := 0;

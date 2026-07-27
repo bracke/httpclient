@@ -1,14 +1,10 @@
-with Ada.Strings.Unbounded;
 
-with Http_Client.Errors;
 with Http_Client.Headers;
-with Http_Client.Responses;
 with Http_Client.Types;
 
 package body Http_Client.HTTP1.Reader is
    use Ada.Strings.Unbounded;
    use type Http_Client.Errors.Result_Status;
-   use type Http_Client.Types.Status_Code;
 
    CR : constant Character := Character'Val (13);
    LF : constant Character := Character'Val (10);
@@ -295,7 +291,7 @@ package body Http_Client.HTTP1.Reader is
             end loop;
          end if;
 
-         if Size > Max_Body or else Natural (Length (Decoded)) > Max_Body - Size then
+         if Size > Max_Body or else Length (Decoded) > Max_Body - Size then
             return Http_Client.Errors.Response_Too_Large;
          end if;
 
@@ -377,7 +373,7 @@ package body Http_Client.HTTP1.Reader is
       end loop;
 
       Append (Result, "Content-Length: ");
-      Append (Result, Natural_Image_No_Space (Natural (Length (Decoded))));
+      Append (Result, Natural_Image_No_Space (Length (Decoded)));
       Append (Result, CRLF);
       Append (Result, CRLF);
       Append (Result, Decoded);
@@ -390,7 +386,7 @@ package body Http_Client.HTTP1.Reader is
       Context : Http_Client.Responses.Parse_Context) return Boolean is
    begin
       return Context.Request_Was_HEAD
-        or else (Status >= 100 and then Status <= 199)
+        or else Status <= 199   --  Status_Code starts at 100
         or else Status = 204
         or else Status = 205
         or else Status = 304;
@@ -652,7 +648,7 @@ package body Http_Client.HTTP1.Reader is
                            Options.Max_Body_Size);
                         if Status = Http_Client.Errors.Ok and then Complete_Chunked then
                            if Natural (Header_End - Text'First + 1) > Options.Max_Response_Size
-                             or else Natural (Length (Decoded)) >
+                             or else Length (Decoded) >
                                Options.Max_Response_Size - Natural (Header_End - Text'First + 1)
                            then
                               return Http_Client.Errors.Response_Too_Large;
@@ -739,7 +735,7 @@ package body Http_Client.HTTP1.Reader is
                         Options.Max_Body_Size);
                      if Status = Http_Client.Errors.Ok and then Complete_Chunked then
                         if Natural (Header_End - Text'First + 1) > Options.Max_Response_Size
-                          or else Natural (Length (Decoded)) >
+                          or else Length (Decoded) >
                             Options.Max_Response_Size - Natural (Header_End - Text'First + 1)
                         then
                            return Http_Client.Errors.Response_Too_Large;

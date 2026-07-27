@@ -1,18 +1,12 @@
 with Ada.Strings.Unbounded;
 
-with Http_Client.Diagnostics;
-with Http_Client.Errors;
-with Http_Client.Proxies;
 with Http_Client.Proxies.SOCKS;
-with Http_Client.Transports.TCP;
-with Http_Client.URI;
 
 package body Http_Client.Transports.SOCKS is
    use Ada.Strings.Unbounded;
    use Http_Client.Diagnostics;
    use type Http_Client.Proxies.Proxy_Kind;
    use type Http_Client.Proxies.SOCKS5_Authentication_Method;
-   use type Http_Client.Proxies.SOCKS5_DNS_Mode;
    use type Http_Client.Errors.Result_Status;
 
    function Read_Exact

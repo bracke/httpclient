@@ -1,9 +1,7 @@
 with Ada.Strings.Unbounded; use Ada.Strings.Unbounded;
 
-with Http_Client.Headers;
 with Http_Client.HTTP2.HPACK;
 with Http_Client.HTTP2.Settings;
-with Http_Client.HTTP2_Execution_Common;
 with Http_Client.Transports.TLS;
 
 package body Http_Client.Response_Streams.HTTP2_IO is
@@ -161,7 +159,6 @@ package body Http_Client.Response_Streams.HTTP2_IO is
       Got_Frame := True;
       return Http_Client.Errors.Ok;
    end Try_Read_Frame;
-
 
    function Write_Settings_Ack
      (Stream : in out Streaming_Response) return Http_Client.Errors.Result_Status

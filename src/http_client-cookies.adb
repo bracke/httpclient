@@ -1,15 +1,7 @@
-with Ada.Calendar;
-with Ada.Containers.Vectors;
 with Ada.Characters.Handling;
 with Ada.Strings.Fixed;
-with Ada.Strings.Unbounded;
-
-with Http_Client.Errors;
-with Http_Client.Headers;
-with Http_Client.URI;
 
 package body Http_Client.Cookies is
-   use Ada.Strings.Unbounded;
    use type Ada.Calendar.Time;
    use type Http_Client.Errors.Result_Status;
 
@@ -306,13 +298,32 @@ package body Http_Client.Cookies is
    function Month_Number (Text : String) return Natural is
       M : constant String := Lower (Text);
    begin
-      if M = "jan" then return 1; elsif M = "feb" then return 2;
-      elsif M = "mar" then return 3; elsif M = "apr" then return 4;
-      elsif M = "may" then return 5; elsif M = "jun" then return 6;
-      elsif M = "jul" then return 7; elsif M = "aug" then return 8;
-      elsif M = "sep" then return 9; elsif M = "oct" then return 10;
-      elsif M = "nov" then return 11; elsif M = "dec" then return 12;
-      else return 0;
+      if M = "jan" then
+         return 1;
+      elsif M = "feb" then
+         return 2;
+      elsif M = "mar" then
+         return 3;
+      elsif M = "apr" then
+         return 4;
+      elsif M = "may" then
+         return 5;
+      elsif M = "jun" then
+         return 6;
+      elsif M = "jul" then
+         return 7;
+      elsif M = "aug" then
+         return 8;
+      elsif M = "sep" then
+         return 9;
+      elsif M = "oct" then
+         return 10;
+      elsif M = "nov" then
+         return 11;
+      elsif M = "dec" then
+         return 12;
+      else
+         return 0;
       end if;
    end Month_Number;
 

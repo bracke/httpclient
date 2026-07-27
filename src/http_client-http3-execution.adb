@@ -2,13 +2,7 @@ with Ada.Calendar;
 with Ada.Characters.Handling;
 with Ada.Strings.Unbounded;
 
-with Http_Client.Diagnostics;
-with Http_Client.Errors;
-with Http_Client.HTTP3;
 with Http_Client.HTTP3.Mapping;
-with Http_Client.Headers;
-with Http_Client.Requests;
-with Http_Client.Responses;
 with Http_Client.QUIC;
 with Http_Client.Types;
 with Http_Client.Request_Bodies;
@@ -99,7 +93,7 @@ package body Http_Client.HTTP3.Execution is
       Code           : Http_Client.Types.Status_Code) return Boolean is
    begin
       return Request_Method = Http_Client.Types.HEAD
-        or else (Code >= 100 and then Code <= 199)
+        or else Code <= 199   --  Status_Code starts at 100
         or else Code = 204
         or else Code = 205
         or else Code = 304;
@@ -306,7 +300,6 @@ package body Http_Client.HTTP3.Execution is
 
       return Http_Client.Errors.Ok;
    end Validate_Backend_Response;
-
 
    function Execute_Buffered
      (Request                       : Http_Client.Requests.Request;

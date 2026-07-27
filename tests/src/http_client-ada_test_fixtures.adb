@@ -602,7 +602,6 @@ package body Http_Client.Ada_Test_Fixtures is
       Cert : CS.chars_ptr := CS.Null_Ptr;
       Key : CS.chars_ptr := CS.Null_Ptr;
    begin
-      S.Initialize;
       S.Create_Socket (Server);
       Configure_Fixture_Socket_Timeouts (Server);
       TLS_Server_Socket := Server;
@@ -992,8 +991,8 @@ package body Http_Client.Ada_Test_Fixtures is
    end Pump_Task;
 
    procedure Pump_Tunnel
-     (Client   : in out S.Socket_Type;
-      Origin   : in out S.Socket_Type;
+     (Client   : S.Socket_Type;
+      Origin   : S.Socket_Type;
       Is_SOCKS : Boolean)
    is
       Buffer       : Ada.Streams.Stream_Element_Array (1 .. 4096);
@@ -1086,7 +1085,6 @@ package body Http_Client.Ada_Test_Fixtures is
       Addr : S.Sock_Addr_Type;
       Request : Ada.Strings.Unbounded.Unbounded_String;
    begin
-      S.Initialize;
       S.Create_Socket (Server);
       Configure_Fixture_Socket_Timeouts (Server);
       Proxy_Server_Socket := Server;
@@ -1196,7 +1194,6 @@ package body Http_Client.Ada_Test_Fixtures is
                10 => 0));
       end Send_Reply;
    begin
-      S.Initialize;
       S.Create_Socket (Server);
       Configure_Fixture_Socket_Timeouts (Server);
       SOCKS_Server_Socket := Server;

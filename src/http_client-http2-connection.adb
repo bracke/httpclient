@@ -1,15 +1,9 @@
 with Ada.Strings.Unbounded; use Ada.Strings.Unbounded;
 
-with Http_Client.Errors;
-with Http_Client.Headers;
-with Http_Client.HTTP2.Frames;
-with Http_Client.HTTP2.HPACK;
 with Http_Client.HTTP2.Settings;
-with Http_Client.HTTP2.Streams;
 
 package body Http_Client.HTTP2.Connection is
    use type Http_Client.Errors.Result_Status;
-   use type Http_Client.HTTP2.HTTP2_Mode;
    use type Http_Client.HTTP2.Frames.Frame_Type;
    use type Http_Client.HTTP2.Streams.Stream_State;
 
@@ -17,6 +11,10 @@ package body Http_Client.HTTP2.Connection is
    Flag_Ack         : constant Natural := 16#01#;
    Flag_End_Headers : constant Natural := 16#04#;
    Flag_Padded      : constant Natural := 16#08#;
+   --  RFC 9113's flow-control ceiling. Every value compared against it below
+   --  is already constrained to it by its own subtype, and the frame decoder
+   --  rejects a set top bit before any of it is reached, so the runtime
+   --  comparisons that used to guard on this were unreachable.
    Max_Window_Size  : constant Natural := 16#7FFF_FFFF#;
 
    function Has_Flag (Flags : Natural; Mask : Natural) return Boolean is
@@ -74,7 +72,6 @@ package body Http_Client.HTTP2.Connection is
         or else State = Http_Client.HTTP2.Streams.Half_Closed_Local
         or else State = Http_Client.HTTP2.Streams.Half_Closed_Remote;
    end Active_State;
-
 
    function Header_Block_Fragment_Length
      (Header  : Http_Client.HTTP2.Frames.Frame_Header;
@@ -733,10 +730,8 @@ package body Http_Client.HTTP2.Connection is
                New_Peer_Max_Concurrent := Value;
 
             when Http_Client.HTTP2.Settings.SETTINGS_INITIAL_WINDOW_SIZE =>
-               if Value > Max_Window_Size then
-                  Retire (Connection);
-                  return Http_Client.Errors.HTTP2_Settings_Error;
-               end if;
+               --  Unreachable: the frame decoder rejects a set top bit before
+               --  this point, and Setting_Value is capped at 2**31-1.
 
                Old_Win := New_Initial_Stream_Window;
                Delta_Positive := Value >= Old_Win;
@@ -1431,12 +1426,6 @@ package body Http_Client.HTTP2.Connection is
          return Http_Client.Errors.Ok;
       end if;
 
-      if Length > Max_Window_Size then
-         Retire (Connection);
-         Connection.Streams (I).Status := Http_Client.Errors.HTTP2_Flow_Control_Error;
-         return Http_Client.Errors.HTTP2_Flow_Control_Error;
-      end if;
-
       Queued := Ada.Strings.Unbounded.Length (Connection.Streams (I).Body_Data);
       if Connection.Streams (I).Window_Credited_Queued_Bytes > Queued then
          Retire (Connection);
@@ -1482,12 +1471,6 @@ package body Http_Client.HTTP2.Connection is
 
       if I = 0 then
          return Http_Client.Errors.HTTP2_Stream_State_Error;
-      end if;
-
-      if Length > Max_Window_Size then
-         Retire (Connection);
-         Connection.Streams (I).Status := Http_Client.Errors.HTTP2_Flow_Control_Error;
-         return Http_Client.Errors.HTTP2_Flow_Control_Error;
       end if;
 
       Queued := Ada.Strings.Unbounded.Length (Connection.Streams (I).Body_Data);

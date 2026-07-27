@@ -13,12 +13,12 @@ procedure Git_Upload_Pack_Stream is
    use type Ada.Streams.Stream_Element_Offset;
 
    Upload_Body : constant Ada.Streams.Stream_Element_Array :=
-     (16#30#, 16#30#, 16#30#, 16#38#, 16#77#, 16#61#, 16#6E#, 16#74#);
+     [16#30#, 16#30#, 16#30#, 16#38#, 16#77#, 16#61#, 16#6E#, 16#74#];
    URI     : Http_Client.URI.URI_Reference;
    Headers : Http_Client.Headers.Header_List := Http_Client.Headers.Empty;
    Request : Http_Client.Requests.Request;
    Stream  : Http_Client.Response_Streams.Streaming_Response;
-   Options : Http_Client.Response_Streams.Streaming_Options :=
+   Options : constant Http_Client.Response_Streams.Streaming_Options :=
      Http_Client.Response_Streams.Default_Streaming_Options;
    Buffer  : Ada.Streams.Stream_Element_Array (1 .. 4096);
    Last    : Ada.Streams.Stream_Element_Offset;

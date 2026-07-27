@@ -19,7 +19,6 @@ package Http_Client.Decompression is
    --  explicitly configured raw deflate. Brotli, zstd, and stacked encodings
    --  are intentionally out of scope for this release.
 
-
    type Deflate_Decoding_Mode is
      (Zlib_Wrapped_Only,
       Raw_Only,

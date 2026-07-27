@@ -339,7 +339,7 @@ package body Http_Client.Cache.Persistent.Tests is
           (Ada.Directories.Current_Directory,
            "tmp_http_client_persistent_cache_a");
       Store  : Http_Client.Cache.Persistent.Persistent_Store;
-      Config : Http_Client.Cache.Persistent.Persistent_Config :=
+      Config : constant Http_Client.Cache.Persistent.Persistent_Config :=
         Http_Client.Cache.Persistent.Make_Config
           (Dir, Create_If_Missing => True);
       Req    : Http_Client.Requests.Request;
@@ -423,7 +423,7 @@ package body Http_Client.Cache.Persistent.Tests is
           (Ada.Directories.Current_Directory,
            "tmp_http_client_persistent_cache_b");
       Store  : Http_Client.Cache.Persistent.Persistent_Store;
-      Config : Http_Client.Cache.Persistent.Persistent_Config :=
+      Config : constant Http_Client.Cache.Persistent.Persistent_Config :=
         Http_Client.Cache.Persistent.Make_Config
           (Dir, Create_If_Missing => True);
       Req    : Http_Client.Requests.Request;
@@ -501,7 +501,7 @@ package body Http_Client.Cache.Persistent.Tests is
           (Ada.Directories.Current_Directory,
            "tmp_http_client_persistent_cache_c");
       Store      : Http_Client.Cache.Persistent.Persistent_Store;
-      Config     : Http_Client.Cache.Persistent.Persistent_Config :=
+      Config : constant Http_Client.Cache.Persistent.Persistent_Config :=
         Http_Client.Cache.Persistent.Make_Config
           (Dir, Create_If_Missing => True);
       Headers_En : Http_Client.Headers.Header_List :=
@@ -596,7 +596,7 @@ package body Http_Client.Cache.Persistent.Tests is
           (Ada.Directories.Current_Directory,
            "tmp_http_client_persistent_cache_e");
       Store  : Http_Client.Cache.Persistent.Persistent_Store;
-      Config : Http_Client.Cache.Persistent.Persistent_Config :=
+      Config : constant Http_Client.Cache.Persistent.Persistent_Config :=
         Http_Client.Cache.Persistent.Make_Config
           (Dir, Create_If_Missing => True);
       Req    : Http_Client.Requests.Request;
@@ -671,7 +671,7 @@ package body Http_Client.Cache.Persistent.Tests is
           (Ada.Directories.Current_Directory,
            "tmp_http_client_persistent_cache_f");
       Store        : Http_Client.Cache.Persistent.Persistent_Store;
-      Config       : Http_Client.Cache.Persistent.Persistent_Config :=
+      Config : constant Http_Client.Cache.Persistent.Persistent_Config :=
         Http_Client.Cache.Persistent.Make_Config
           (Dir, Create_If_Missing => True);
       Req          : Http_Client.Requests.Request;
@@ -770,7 +770,7 @@ package body Http_Client.Cache.Persistent.Tests is
           (Ada.Directories.Current_Directory,
            "tmp_http_client_persistent_cache_h");
       Store  : Http_Client.Cache.Persistent.Persistent_Store;
-      Config : Http_Client.Cache.Persistent.Persistent_Config :=
+      Config : constant Http_Client.Cache.Persistent.Persistent_Config :=
         Http_Client.Cache.Persistent.Make_Config
           (Dir, Create_If_Missing => True);
       Req    : Http_Client.Requests.Request;
@@ -851,7 +851,7 @@ package body Http_Client.Cache.Persistent.Tests is
           (Ada.Directories.Current_Directory,
            "tmp_http_client_persistent_cache_i");
       Store  : Http_Client.Cache.Persistent.Persistent_Store;
-      Config : Http_Client.Cache.Persistent.Persistent_Config :=
+      Config : constant Http_Client.Cache.Persistent.Persistent_Config :=
         Http_Client.Cache.Persistent.Make_Config
           (Dir, Create_If_Missing => True);
       Req    : Http_Client.Requests.Request;
@@ -936,7 +936,7 @@ package body Http_Client.Cache.Persistent.Tests is
           (Ada.Directories.Current_Directory,
            "tmp_http_client_persistent_cache_j");
       Store  : Http_Client.Cache.Persistent.Persistent_Store;
-      Config : Http_Client.Cache.Persistent.Persistent_Config :=
+      Config : constant Http_Client.Cache.Persistent.Persistent_Config :=
         Http_Client.Cache.Persistent.Make_Config
           (Dir, Create_If_Missing => True);
       F      : Ada.Text_IO.File_Type;
@@ -985,7 +985,7 @@ package body Http_Client.Cache.Persistent.Tests is
           (Ada.Directories.Current_Directory,
            "tmp_http_client_persistent_cache_k");
       Store     : Http_Client.Cache.Persistent.Persistent_Store;
-      Config    : Http_Client.Cache.Persistent.Persistent_Config :=
+      Config : constant Http_Client.Cache.Persistent.Persistent_Config :=
         Http_Client.Cache.Persistent.Make_Config
           (Dir, Create_If_Missing => True);
       Req       : Http_Client.Requests.Request;
@@ -1072,7 +1072,7 @@ package body Http_Client.Cache.Persistent.Tests is
           (Ada.Directories.Current_Directory,
            "tmp_http_client_persistent_cache_l");
       Store      : Http_Client.Cache.Persistent.Persistent_Store;
-      Config     : Http_Client.Cache.Persistent.Persistent_Config :=
+      Config : constant Http_Client.Cache.Persistent.Persistent_Config :=
         Http_Client.Cache.Persistent.Make_Config
           (Dir, Create_If_Missing => True);
       Headers_En : Http_Client.Headers.Header_List :=
@@ -1185,7 +1185,7 @@ package body Http_Client.Cache.Persistent.Tests is
           (Ada.Directories.Current_Directory,
            "tmp_http_client_persistent_cache_m");
       Store     : Http_Client.Cache.Persistent.Persistent_Store;
-      Config    : Http_Client.Cache.Persistent.Persistent_Config :=
+      Config : constant Http_Client.Cache.Persistent.Persistent_Config :=
         Http_Client.Cache.Persistent.Make_Config
           (Dir, Create_If_Missing => True);
       URI       : Http_Client.URI.URI_Reference;
@@ -1467,7 +1467,7 @@ package body Http_Client.Cache.Persistent.Tests is
           (Ada.Directories.Current_Directory,
            "tmp_http_client_encrypted_cache_a");
       Store  : Http_Client.Cache.Persistent.Persistent_Store;
-      Config : Http_Client.Cache.Persistent.Persistent_Config :=
+      Config : constant Http_Client.Cache.Persistent.Persistent_Config :=
         Http_Client.Cache.Persistent.Make_Config
           (Dir,
            Create_If_Missing  => True,
@@ -1604,19 +1604,19 @@ package body Http_Client.Cache.Persistent.Tests is
           (Ada.Directories.Current_Directory,
            "tmp_http_client_encrypted_cache_b");
       Store        : Http_Client.Cache.Persistent.Persistent_Store;
-      Config       : Http_Client.Cache.Persistent.Persistent_Config :=
+      Config : constant Http_Client.Cache.Persistent.Persistent_Config :=
         Http_Client.Cache.Persistent.Make_Config
           (Dir,
            Create_If_Missing  => True,
            Encrypt_At_Rest    => True,
            Raw_Encryption_Key => Test_Raw_Key);
-      Bad_Config   : Http_Client.Cache.Persistent.Persistent_Config :=
+      Bad_Config : constant Http_Client.Cache.Persistent.Persistent_Config :=
         Http_Client.Cache.Persistent.Make_Config
           (Dir,
            Create_If_Missing  => True,
            Encrypt_At_Rest    => True,
            Raw_Encryption_Key => "abcdefghijklmnopqrstuvwxyzabcdef");
-      Short_Config : Http_Client.Cache.Persistent.Persistent_Config :=
+      Short_Config : constant Http_Client.Cache.Persistent.Persistent_Config :=
         Http_Client.Cache.Persistent.Make_Config
           (Dir,
            Create_If_Missing  => True,
@@ -1669,7 +1669,7 @@ package body Http_Client.Cache.Persistent.Tests is
       Http_Client.Cache.Persistent.Close (Store);
 
       declare
-         Plain_Config : Http_Client.Cache.Persistent.Persistent_Config :=
+         Plain_Config : constant Http_Client.Cache.Persistent.Persistent_Config :=
            Http_Client.Cache.Persistent.Make_Config
              (Dir, Create_If_Missing => False);
       begin

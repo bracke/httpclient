@@ -1,9 +1,7 @@
 with Ada.Characters.Handling;
-with Ada.Strings.Unbounded;
 
 package body Http_Client.TLS.Client_Certificates is
    use Ada.Strings.Unbounded;
-   use type Http_Client.URI.TCP_Port;
 
    function Lower (Text : String) return String is
    begin

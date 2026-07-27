@@ -1,4 +1,3 @@
-with AUnit;
 with AUnit.Assertions;
 
 with Http_Client.Errors;
