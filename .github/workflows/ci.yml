@@ -13,26 +13,26 @@ jobs:
       # httpclient withs zlib, zlib withs cryptolib, and tools/tools.gpr reaches into
       # project_tools directly -- all pinned to sibling paths, so all must sit alongside.
       - name: Check out httpclient
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           path: httpclient
       - name: Check out zlib sibling
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: ${{ github.repository_owner }}/zlib
           path: zlib
       - name: Check out cryptolib sibling
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: ${{ github.repository_owner }}/cryptolib
           path: cryptolib
       - name: Check out project_tools sibling
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: ${{ github.repository_owner }}/project_tools
           path: project_tools
       - name: Set up Alire
-        uses: alire-project/setup-alire@v5
+        uses: alire-project/setup-alire@v6
         with:
           toolchain: gnat_native=15.2.1 gprbuild
       - name: Install GNATprove
@@ -90,21 +90,21 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Check out httpclient
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           path: httpclient
       - name: Check out zlib sibling
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: ${{ github.repository_owner }}/zlib
           path: zlib
       - name: Check out cryptolib sibling
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: ${{ github.repository_owner }}/cryptolib
           path: cryptolib
       - name: Set up Alire
-        uses: alire-project/setup-alire@v5
+        uses: alire-project/setup-alire@v6
         with:
           toolchain: gnat_native=15.2.1 gprbuild
       - name: Install OpenSSL headers
@@ -119,21 +119,21 @@ jobs:
     continue-on-error: true
     steps:
       - name: Check out httpclient
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           path: httpclient
       - name: Check out zlib sibling
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: ${{ github.repository_owner }}/zlib
           path: zlib
       - name: Check out cryptolib sibling
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: ${{ github.repository_owner }}/cryptolib
           path: cryptolib
       - name: Set up Alire
-        uses: alire-project/setup-alire@v5
+        uses: alire-project/setup-alire@v6
         with:
           toolchain: gnat_native=15.2.1 gprbuild
       - name: Build library
@@ -145,7 +145,7 @@ jobs:
     runs-on: windows-latest
     continue-on-error: true
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Report best-effort status
         shell: pwsh
         run: |
