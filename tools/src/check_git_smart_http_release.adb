@@ -609,7 +609,9 @@ begin
    end;
 
    Require_Text (Root & "/alire.toml", "zlib =", "crate must depend on Ada Zlib");
-   Require_Text (Root & "/httpclient.gpr", "with ""zlib"";", "root project must use Ada Zlib project");
+   --  The gpr no longer withs zlib directly: since httpclient became an Alire
+   --  crate, zlib is supplied through the Alire dependency (checked above), not a
+   --  project `with`. The stale gpr check was left behind by that refactor.
    Require_Text
      (Docs & "/RELEASE_VERIFICATION.md",
       "Git smart HTTP release checks",
