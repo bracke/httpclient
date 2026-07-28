@@ -1343,7 +1343,10 @@ is
    --  Execute Request and stream the final response body directly to Path.
    --
    --  The implementation uses Execute_Stream/Response_Streams and never stores
-   --  the complete response body in memory. Buffered Max_Body_Size does not
+   --  the complete response body in memory. Whatever the stream yields is what
+   --  lands in the file, so a response carrying a content coding this client is
+   --  not decoding fails with Unsupported_Content_Encoding and writes no file
+   --  rather than saving the encoded bytes under the caller's filename. Buffered Max_Body_Size does not
    --  cap this API; Options.Max_Download_Size is the separate file-download
    --  byte limit and defaults to Default_Max_Download_Size. Redirect handling
    --  is controlled by Options and preserves the

@@ -6,6 +6,21 @@ The APIs use the existing streaming execution path internally. They open a `Http
 
 The returned metadata is an ordinary `Http_Client.Responses.Response`, so callers can use response metadata convenience accessors such as `Has_Content_Type`, `Content_Type`, `Media_Type`, and `Charset` after the file transfer completes. These values remain server-declared header metadata only; the download API does not sniff file bytes or infer MIME types from the target path.
 
+## Content codings
+
+Whatever the stream yields is what lands in the file: a download has no decoded
+view to fall back on the way buffered execution has `Execute_Decoded`. With the
+default client configuration decompression is enabled, the stream decodes gzip
+and deflate, and the file holds the decoded bytes.
+
+If decompression is disabled and the response nevertheless carries a
+`Content-Encoding` other than `identity`, the download fails with
+`Unsupported_Content_Encoding` and writes no file. It does not write the encoded
+bytes under the caller's filename and report success, which would leave a file
+that claims to be the resource but is not. This is reachable by turning
+`Enable_Decompression` off while `Advertise_Accept_Encoding` is on, since the
+request then asks for a coding the client will not decode.
+
 ## API shape
 
 ```ada

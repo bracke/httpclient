@@ -4,6 +4,7 @@ with Ada.Text_IO;
 with Ada.Characters.Handling;
 with Ada.Strings;
 with Ada.Strings.Fixed;
+with Ada.Strings.Equal_Case_Insensitive;
 with Ada.Unchecked_Deallocation;
 
 with Interfaces.C;
@@ -6987,6 +6988,30 @@ package body Http_Client.Clients is
         Http_Client.Response_Streams.Redirect_Count (Stream);
       Result.Retry_Attempt_Count :=
         Http_Client.Response_Streams.Retry_Attempt_Count (Stream);
+
+      --  A download has no decoded view to fall back on: whatever is read from
+      --  the stream is what lands in the file. If the response carries a
+      --  content coding and this client is not decoding, the bytes on disk
+      --  would be the encoded ones under the caller's chosen filename, and
+      --  reporting Ok would say the download succeeded. Fail instead.
+      if not Working_Client.Config.Enable_Decompression then
+         declare
+            Coding : constant String :=
+              Http_Client.Headers.Get
+                (Http_Client.Responses.Headers (Result.Response),
+                 "Content-Encoding");
+         begin
+            if Coding'Length > 0
+              and then not Ada.Strings.Equal_Case_Insensitive
+                (Ada.Strings.Fixed.Trim (Coding, Ada.Strings.Both), "identity")
+            then
+               Close_Status := Http_Client.Response_Streams.Close (Stream);
+               Opened_Stream := False;
+               Result.Status := Http_Client.Errors.Unsupported_Content_Encoding;
+               return Result.Status;
+            end if;
+         end;
+      end if;
 
       if Resume_Attempted then
          declare
