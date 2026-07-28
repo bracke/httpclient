@@ -116,6 +116,9 @@ is
       Strict_Cookies       : Boolean := False;
       Merge_Jar_Cookies    : Boolean := False;
       Advertise_Accept_Encoding : Boolean := False;
+      Enable_Decompression : Boolean := False;
+      Decompression        : Http_Client.Decompression.Decompression_Options :=
+        Http_Client.Decompression.Default_Decompression_Options;
       Proxy               : Http_Client.Proxies.Proxy_Config :=
         Http_Client.Proxies.No_Proxy_Config;
       Diagnostics         : Http_Client.Diagnostics.Context_Access := null;
@@ -166,6 +169,15 @@ is
    --         copy with only the encodings this library can decode. This does
    --         not by itself mutate the returned raw Response body; use
    --         Execute_Decoded to request a decoded view.
+   --  @field Enable_Decompression Streaming execution only. When True, reads
+   --         from a stream opened with these options return decoded entity
+   --         bytes; when False they return raw content-coded bytes. Buffered
+   --         execution is unaffected and keeps Execute_Decoded for its decoded
+   --         view. Advertising a coding through Advertise_Accept_Encoding
+   --         without setting this asks a server for bytes this client will hand
+   --         back still encoded.
+   --  @field Decompression Bounds and policy applied when Enable_Decompression
+   --         is True.
    --  @field Proxy Explicit proxy configuration. No_Proxy_Config preserves
    --         direct execution. HTTP proxy configuration routes plain HTTP
    --         requests through the proxy using absolute-form request targets.
@@ -223,6 +235,9 @@ is
       Strict_Cookies       => False,
       Merge_Jar_Cookies    => False,
       Advertise_Accept_Encoding => False,
+      Enable_Decompression => False,
+      Decompression        =>
+        Http_Client.Decompression.Default_Decompression_Options,
       Proxy               => Http_Client.Proxies.No_Proxy_Config,
       Diagnostics          => null,
       Protocol_Policy      => Prefer_HTTP_2);
@@ -241,6 +256,9 @@ is
       Strict_Cookies       => False,
       Merge_Jar_Cookies    => False,
       Advertise_Accept_Encoding => False,
+      Enable_Decompression => False,
+      Decompression        =>
+        Http_Client.Decompression.Default_Decompression_Options,
       Proxy               => Http_Client.Proxies.No_Proxy_Config,
       Diagnostics          => null,
       Protocol_Policy      => Protocol_From_Configuration);
@@ -1263,7 +1281,9 @@ is
    --  redirect streams are closed and only the final response stream is
    --  returned. When Enable_Decompression is configured, streaming reads return
    --  decoded entity bytes using bounded Response_Streams decompression; when
-   --  disabled, callers receive raw content-encoded response body bytes.
+   --  disabled, callers receive raw content-encoded response body bytes. The
+   --  Execution_Options form of Execute_Stream reads the same setting from
+   --  Execution_Options.Enable_Decompression.
    --  Retry-enabled streaming retries only failures that
    --  occur before response headers are returned; once a stream is returned,
    --  mid-body failures are reported to the caller and are never retried.

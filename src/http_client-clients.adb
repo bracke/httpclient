@@ -1579,8 +1579,11 @@ package body Http_Client.Clients is
          Cookie_Jar           => Options.Cookie_Jar,
          Strict_Cookies       => Options.Strict_Cookies,
          Merge_Jar_Cookies    => Options.Merge_Jar_Cookies,
-         Enable_Decompression => False,
-         Decompression        => Http_Client.Decompression.Default_Decompression_Options,
+         --  Carried from the caller's options rather than fixed off, so the
+         --  Execution_Options form of Execute_Stream can decode at all. The
+         --  Client form overrides both from its own configuration after this.
+         Enable_Decompression => Options.Enable_Decompression,
+         Decompression        => Options.Decompression,
          HTTP3                => Http_Client.HTTP3.Default_HTTP3_Options,
          Proxy                => Options.Proxy,
          Diagnostics          => Options.Diagnostics,
