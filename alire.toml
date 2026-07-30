@@ -6,6 +6,7 @@ website = "https://github.com/bracke/httpclient"
 authors = ["Bent Bracke"]
 maintainers = ["Bent Bracke <bent@bracke.dk>"]
 maintainers-logins = ["bracke"]
+long-description = "httpclient is an Ada 2022 HTTP/HTTPS client library for explicit, correctness-oriented network applications. It provides conservative URI parsing, validated request/header models, HTTP/1.1 execution, HTTPS/TLS through OpenSSL, HTTP/2 foundations and execution support, explicit proxy/SOCKS configuration, retries, redirects, cookies, decompression, streaming, upload and multipart helpers, in-memory and persistent caches, diagnostics, client certificates, bounded async integration, and experimental HTTP/3/QUIC protocol boundaries."
 
 tags = ["http", "https", "client", "tls", "http2", "cache", "async"]
 
