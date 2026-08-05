@@ -22,6 +22,15 @@ package body Http_Client.Transports.SOCKS is
 
       for I in 1 .. Count loop
          Status := Http_Client.Transports.TCP.Read_Some (Connection, Buffer, Got);
+
+         --  A stream that ends before the reply does is a malformed reply, not
+         --  an ordinary end of stream. The caller asked for a fixed number of
+         --  octets and got fewer, which means the structure it was reading
+         --  does not exist -- and a proxy that closes mid-negotiation is
+         --  exactly the case this distinction is for.
+         if Status = Http_Client.Errors.End_Of_Stream then
+            return Http_Client.Errors.SOCKS_Malformed_Reply;
+         end if;
          if Status /= Http_Client.Errors.Ok then
             return Status;
          end if;

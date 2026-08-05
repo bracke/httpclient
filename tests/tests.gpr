@@ -23,6 +23,14 @@ project Tests is
       for Switches ("Ada") use ("-Es", "-Wb"); --  Symbolic traceback
    end Binder;
 
+   --  OpenSSL is linked here and nowhere else in this repository.
+   --
+   --  Nothing in the library uses it any more: TLS is `ssllib` and the cache's
+   --  AES-256-GCM, PBKDF2 and digests are CryptoLib, both Ada. What links it
+   --  here is the test fixtures, which run a local TLS *server* for the client
+   --  to talk to -- and running one built from an independent implementation is
+   --  the point, since a client tested only against a server sharing its own
+   --  code proves that the code agrees with itself.
    package Linker is
       case Tests_Config.Alire_Host_OS is
          when "windows" =>

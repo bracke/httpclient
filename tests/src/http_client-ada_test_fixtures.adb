@@ -1334,6 +1334,22 @@ package body Http_Client.Ada_Test_Fixtures is
          Send_All
            (Client,
             Ada.Streams.Stream_Element_Array'(1 => 16#04#, 2 => 16#00#));
+
+         --  Shut the write side down before closing, so the two bytes just
+         --  written are delivered and followed by an orderly end of stream.
+         --  Closing outright reset the connection instead, and the peer saw
+         --  the reset before the reply: the version was never parsed and the
+         --  status came back as a read failure rather than the deterministic
+         --  one this fixture exists to produce. The close still happens, so
+         --  the fixture terminates rather than waiting for a request the
+         --  client has already decided not to send.
+         begin
+            S.Shutdown_Socket (Client, S.Shut_Write);
+         exception
+            when others =>
+               null;
+         end;
+
          Close_Client_Server;
          raise Stop_Fixture;
       end if;

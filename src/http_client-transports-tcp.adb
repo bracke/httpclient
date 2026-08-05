@@ -1,6 +1,50 @@
 with Ada.Streams;
 
 package body Http_Client.Transports.TCP is
+
+   --  Apply a receive or send timeout to a socket.
+   --
+   --  The timeouts were recorded in the connection and never reached the
+   --  socket: the TLS bridge applied its own, and the plain transport simply
+   --  blocked. Applying them here makes the field mean what it says on both
+   --  transports.
+   procedure Apply_Timeout
+     (Socket  : GNAT.Sockets.Socket_Type;
+      Receive : Boolean;
+      Value   : Timeout_Milliseconds);
+
+   procedure Apply_Timeout
+     (Socket  : GNAT.Sockets.Socket_Type;
+      Receive : Boolean;
+      Value   : Timeout_Milliseconds)
+   is
+   begin
+      if Value = 0 then
+         return;
+      end if;
+
+      --  Two calls rather than one with a computed name: the option is a
+      --  variant record and its discriminant has to be static.
+      if Receive then
+         GNAT.Sockets.Set_Socket_Option
+           (Socket => Socket,
+            Level  => GNAT.Sockets.Socket_Level,
+            Option => (Name    => GNAT.Sockets.Receive_Timeout,
+                       Timeout => Duration (Value) / 1000.0));
+      else
+         GNAT.Sockets.Set_Socket_Option
+           (Socket => Socket,
+            Level  => GNAT.Sockets.Socket_Level,
+            Option => (Name    => GNAT.Sockets.Send_Timeout,
+                       Timeout => Duration (Value) / 1000.0));
+      end if;
+   exception
+      when others =>
+         --  A platform that does not support the option leaves the socket
+         --  blocking, which is the behaviour this transport had before.
+         null;
+   end Apply_Timeout;
+
    use type GNAT.Sockets.Socket_Type;
    use type Http_Client.Errors.Result_Status;
 
@@ -78,6 +122,8 @@ package body Http_Client.Transports.TCP is
                   Family => GNAT.Sockets.Family_Inet6);
                Item.Options := Timeouts;
                GNAT.Sockets.Connect_Socket (Item.Socket, Address);
+               Apply_Timeout (Item.Socket, Receive => True, Value => Timeouts.Read);
+               Apply_Timeout (Item.Socket, Receive => False, Value => Timeouts.Write);
                Item.Opened := True;
                return Http_Client.Errors.Ok;
             exception
@@ -105,6 +151,8 @@ package body Http_Client.Transports.TCP is
             GNAT.Sockets.Create_Socket (Item.Socket);
             Item.Options := Timeouts;
             GNAT.Sockets.Connect_Socket (Item.Socket, Address);
+            Apply_Timeout (Item.Socket, Receive => True, Value => Timeouts.Read);
+            Apply_Timeout (Item.Socket, Receive => False, Value => Timeouts.Write);
             Item.Opened := True;
             return Http_Client.Errors.Ok;
          exception
@@ -242,6 +290,43 @@ package body Http_Client.Transports.TCP is
          Count := 0;
          return Http_Client.Errors.Read_Failed;
    end Read_Some;
+
+   function Read_Some_With_Timeout
+     (Item       : in out Connection;
+      Buffer     : out String;
+      Count      : out Natural;
+      Timeout_MS : Timeout_Milliseconds)
+      return Http_Client.Errors.Result_Status
+   is
+      Status : Http_Client.Errors.Result_Status;
+   begin
+      Count := 0;
+
+      if not Is_Open (Item) then
+         return Http_Client.Errors.Not_Connected;
+      end if;
+
+      if Timeout_MS = 0 then
+         return Read_Some (Item, Buffer, Count);
+      end if;
+
+      Apply_Timeout (Item.Socket, Receive => True, Value => Timeout_MS);
+      Status := Read_Some (Item, Buffer, Count);
+
+      --  Restored before returning, whatever happened. A borrowed deadline
+      --  that outlived the call it was borrowed for would change every read
+      --  that followed.
+      Apply_Timeout (Item.Socket, Receive => True, Value => Item.Options.Read);
+
+      --  A socket that timed out reports a receive failure and nothing read.
+      --  Saying so is the difference between "the peer is slow" and "the peer
+      --  is gone", and a caller that retries needs that difference.
+      if Status = Http_Client.Errors.Read_Failed and then Count = 0 then
+         return Http_Client.Errors.Timeout;
+      end if;
+
+      return Status;
+   end Read_Some_With_Timeout;
 
    function Close
      (Item : in out Connection) return Http_Client.Errors.Result_Status is

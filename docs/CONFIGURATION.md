@@ -8,7 +8,7 @@ Use `Http_Client.Clients.Strict_Client_Configuration` when exact protocol behavi
 
 Do not use default headers for broad credentials or framing fields. The client rejects Authorization, Proxy-Authorization, Cookie, Host, Content-Length, Transfer-Encoding, Connection, Proxy-Connection, and related hop-by-hop fields as reusable defaults. Attach origin credentials to the specific request that needs them.
 
-Timeout fields express intent. Some socket/OpenSSL paths may be best-effort depending on platform APIs. Tests should use loopback/scripted transports rather than long wall-clock waits.
+Timeout fields express intent. Read and write timeouts reach the socket where the platform supports the option, and are otherwise best-effort. Tests should use loopback/scripted transports rather than long wall-clock waits.
 
 ## IPv6 literal URLs
 

@@ -641,11 +641,14 @@ package body Http_Client.Release_Core.Tests is
         (Http_Client.Clients.Validate (Config) /= Http_Client.Errors.Ok,
          "high-level configuration should reject credential-bearing default headers");
 
+      --  The unsafe switch is refused rather than accepted. The TLS backend
+      --  is `ssllib`, which has no way to disable certificate or host-name
+      --  verification, so asking for it fails before a socket is opened.
       TLS_Options.Disable_Certificate_Verification := True;
       Assert
         (Http_Client.Transports.TLS.Validate_Options (TLS_Options)
-         = Http_Client.Errors.Ok,
-         "unsafe verification disablement remains explicit and internally valid by itself");
+         = Http_Client.Errors.Unsupported_Feature,
+         "disabling verification must be refused, not accepted");
 
       HTTP3_Options.Mode := Http_Client.HTTP3.HTTP3_Allowed;
       HTTP3_Options.Fallback := Http_Client.HTTP3.Fallback_Before_Send;

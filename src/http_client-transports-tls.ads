@@ -8,7 +8,12 @@ with Http_Client.Transports.TCP;
 with Http_Client.TLS.Client_Certificates;
 with Http_Client.URI;
 
-private with System;
+private with SSL;
+private with SSL.Configurations;
+private with SSL.Connections;
+private with SSL.Credentials;
+private with SSL.Transports;
+private with SSL.Trust;
 
 package Http_Client.Transports.TLS is
    --  Release surface: stable public API for 1.0.0.
@@ -47,9 +52,22 @@ package Http_Client.Transports.TLS is
    --         The OpenSSL bridge applies configured read/write timeouts to the
    --         underlying TLS socket where the platform exposes socket-level
    --         timeouts. Zero keeps normal blocking behavior.
-   --  @field Disable_Certificate_Verification Unsafe development/test-only
-   --         option. The default is False, so certificate-chain and host-name
-   --         verification are enabled.
+   --  @field Disable_Certificate_Verification **No longer honoured, and
+   --         refused rather than ignored.** Setting it True makes
+   --         Validate_Options and every Open return Unsupported_Feature.
+   --
+   --         The TLS backend is `ssllib`, which has no way to disable
+   --         certificate or host-name verification: not a default that can be
+   --         changed, absent. Silently verifying anyway would leave a caller
+   --         believing it had opted out of something it had not; silently not
+   --         verifying is what the field asked for and is not on offer. The
+   --         field remains in the record so that source using it still
+   --         compiles, and it fails deterministically before a socket is
+   --         opened.
+   --
+   --         A test that needs to talk to a self-signed server sets CA_File to
+   --         that server's certificate, which is what the option was usually
+   --         standing in for.
    --  @field CA_File Optional PEM CA bundle path. When provided, failure to
    --         load it returns CA_Store_Failed instead of silently falling back to
    --         system trust. Embedded NUL characters are rejected before calling
@@ -325,8 +343,71 @@ package Http_Client.Transports.TLS is
    --  support returns the empty string.
 
 private
+
+   --  The bridge from ssllib's transport interface to this crate's TCP
+   --  connection.
+   --
+   --  `ssllib` does no input or output of any kind: it is handed octets and
+   --  hands octets back, and a transport is how those meet a socket. This is
+   --  that transport, and it is twenty lines because the interface is small on
+   --  purpose.
+   type Socket_Transport is limited new SSL.Transports.Transport with record
+      Socket : access Http_Client.Transports.TCP.Connection;
+      Closed : Boolean := False;
+   end record;
+
+   overriding procedure Receive
+     (Item   : in out Socket_Transport;
+      Into   : out SSL.Byte_Array;
+      Count  : out SSL.Byte_Index;
+      Status : out SSL.Transports.Transport_Status);
+
+   overriding procedure Send
+     (Item   : in out Socket_Transport;
+      Data   : SSL.Byte_Array;
+      Count  : out SSL.Byte_Index;
+      Status : out SSL.Transports.Transport_Status);
+
+   overriding function Description (Item : Socket_Transport) return String;
+
+   --  Everything one TLS connection owns, on the heap.
+   --
+   --  On the heap because a `Connection` used to be a pointer-sized handle to
+   --  an OpenSSL object and callers declare one wherever they like, including
+   --  on the stack. A trust snapshot and a configuration are not small, and
+   --  growing this type by them would break code that compiles today.
+   type TLS_State is limited record
+      Socket : aliased Http_Client.Transports.TCP.Connection;
+      Medium : aliased Socket_Transport;
+
+      --  Only used when the caller supplied explicit CA locations. Otherwise
+      --  the shared native snapshot is pointed at instead, because taking the
+      --  operating system's trust store apart once per connection would be
+      --  paying for it once per connection.
+      Own_Anchors : aliased SSL.Trust.Snapshot;
+      Uses_Own    : Boolean := False;
+
+      Credential  : aliased SSL.Credentials.Credential;
+      Has_Credential : Boolean := False;
+
+      Policy  : aliased SSL.Configurations.Client_Configuration;
+      Session : SSL.Connections.Connection;
+
+      --  Recorded at the end of the handshake, because the metadata is what
+      --  the accessors below answer from and a closed connection still has to
+      --  answer them.
+      Version_Text : String (1 .. 16) := [others => ' '];
+      Version_Last : Natural := 0;
+      Cipher_Text  : String (1 .. 64) := [others => ' '];
+      Cipher_Last  : Natural := 0;
+      Selected     : Http_Client.HTTP2.Selected_Protocol :=
+        Http_Client.HTTP2.Protocol_None;
+   end record;
+
+   type State_Access is access TLS_State;
+
    type Connection is new Ada.Finalization.Limited_Controlled with record
-      Handle : System.Address := System.Null_Address;
+      State  : State_Access := null;
       Opened : Boolean := False;
    end record;
 

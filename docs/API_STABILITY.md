@@ -4,7 +4,16 @@ This document identifies the intended 1.0 public surface. Ordinary users should 
 
 `Http_Client.HTTP3`, `Http_Client.HTTP3.*` including `Http_Client.HTTP3.Body_Streams`, and `Http_Client.QUIC` are experimental foundation packages. They are useful for validating public configuration, frame, stream, mapping, and fallback boundaries, but they do not provide a built-in QUIC/TLS network stack. `Http_Client.HTTP3.Execution` is an explicit buffered execution boundary and returns deterministic unsupported statuses unless a production HTTP/3 backend callback is deliberately supplied.
 
-Implementation-detail packages and C bridge files are not part of the compatibility promise. Public use should not depend on OpenSSL bridge symbols, `Http_Client.Crypto`, `Http_Client.TLS`, `Http_Client.HTTP2_Execution_Common`, `Http_Client.Response_Streams.HTTP2_IO`, Ada Zlib adapter internals in `Http_Client.Zlib_Decompression`, encrypted-cache primitive internals, HPACK/QPACK implementation details beyond their documented package APIs, cache file internals, test fixtures, or worker internals.
+Implementation-detail packages and C bridge files are not part of the compatibility promise.
+
+The TLS backend changed from OpenSSL to `ssllib` without changing this package's
+public API, with one deliberate exception:
+`Http_Client.Transports.TLS.TLS_Options.Disable_Certificate_Verification` is
+refused with `Unsupported_Feature` rather than honoured. The field is still
+there, so source using it still compiles; what changed is that asking to skip
+verification now fails deterministically instead of succeeding. That is a
+behaviour change in the safe direction and it is documented rather than
+silent. Public use should not depend on the TLS backend's own packages (`SSL.*`, reached only through `Http_Client.Transports.TLS`), `Http_Client.Crypto`, `Http_Client.TLS`, `Http_Client.HTTP2_Execution_Common`, `Http_Client.Response_Streams.HTTP2_IO`, Ada Zlib adapter internals in `Http_Client.Zlib_Decompression`, encrypted-cache primitive internals, HPACK/QPACK implementation details beyond their documented package APIs, cache file internals, test fixtures, or worker internals.
 
 After 1.0, incompatible changes to stable packages should either be avoided, guarded with deprecated compatibility shims where practical, or described in release notes. Program control should use `Http_Client.Errors.Result_Status`, `Http_Client.Cancellation` tokens, and structured result records, not diagnostic message text. `Http_Client.Errors.Category` is stable for coarse diagnostics and metrics grouping, but precise behavior should continue to match precise statuses.
 

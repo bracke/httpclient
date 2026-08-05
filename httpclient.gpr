@@ -8,7 +8,9 @@ library project HttpClient is
    for Library_Name use "httpclient";
    for Library_Kind use "static";
    for Languages use ("Ada", "C");
-   --  OpenSSL bridge linking is supplied by applications/tests.
+   --  TLS is `ssllib`, which is Ada. Nothing here links a TLS library, and the
+   --  remaining C sources are the small platform bridges that are not about
+   --  TLS at all.
 
    package Compiler is
       for Default_Switches ("Ada") use

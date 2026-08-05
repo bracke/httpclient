@@ -689,6 +689,9 @@ package body Http_Client.TLS.Tests is
          = Http_Client.Errors.CA_Store_Failed,
          "TLS option validation should reject embedded NUL in CA directory");
 
+      --  Disabling verification is refused on its own, so the combination of
+      --  it with explicit CA settings is refused for the stronger reason: the
+      --  switch cannot be honoured at all.
       Options := Http_Client.Transports.TLS.Default_TLS_Options;
       Options.Disable_Certificate_Verification := True;
       Options.CA_File :=
@@ -696,8 +699,8 @@ package body Http_Client.TLS.Tests is
 
       Assert
         (Http_Client.Transports.TLS.Validate_Options (Options)
-         = Http_Client.Errors.Invalid_Request,
-         "TLS option validation should reject ignored CA settings when verification is disabled");
+         = Http_Client.Errors.Unsupported_Feature,
+         "TLS option validation should refuse a disabled-verification request");
    end Test_TLS_Option_Validation;
 
    procedure Test_TLS_Client_Certificate_Config_And_Scope
@@ -1202,6 +1205,15 @@ package body Http_Client.TLS.Tests is
       Response : Http_Client.Responses.Response;
       Status   : Http_Client.Errors.Result_Status;
    begin
+      --  The unsafe switch is refused rather than honoured.
+      --
+      --  The TLS backend is `ssllib`, which has no way to disable certificate
+      --  or host-name verification -- not a default that can be changed,
+      --  absent. This test used to assert that the switch worked; it now
+      --  asserts that asking for it fails, deterministically and before a
+      --  socket is opened, because a caller that believed it had opted out of
+      --  verification and had not would be worse off than one that got a clear
+      --  refusal.
       Options.TLS.Disable_Certificate_Verification := True;
       Options.Protocol_Policy := Http_Client.Clients.Force_HTTP_1_1;
       Status :=
@@ -1211,14 +1223,17 @@ package body Http_Client.TLS.Tests is
            Response => Response,
            Options  => Options);
       Assert
-        (Status = Http_Client.Errors.Ok,
-         "explicit unsafe verification disable should be required for this path; "
+        (Status = Http_Client.Errors.Unsupported_Feature,
+         "disabling verification must be refused, not honoured; "
          & "actual status=" & Http_Client.Errors.Result_Status'Image (Status));
-      Assert_Binary_Body
-        (Http_Client.Responses.Response_Body_Bytes (Response),
-         "unsafe-disabled HTTPS GET body");
+
+      --  And the same answer without a network at all.
       Assert
-        (Fixtures.TLS_Join_Result = 0, "TLS fixture should finish cleanly");
+        (Http_Client.Transports.TLS.Validate_Options
+           (Options.TLS) = Http_Client.Errors.Unsupported_Feature,
+         "Validate_Options must refuse the unsafe switch on its own");
+
+      Fixtures.Stop_TLS;
    end Test_Direct_HTTPS_Unsafe_Disable_Is_Explicit;
 
    procedure Test_Direct_HTTPS_GET_Chunked_Body_Preserved is

@@ -118,6 +118,27 @@ package Http_Client.Transports.TCP is
    --          cleanly before any byte was read, Not_Connected when no socket is
    --          open, or Read_Failed for socket read failures.
 
+   function Read_Some_With_Timeout
+     (Item       : in out Connection;
+      Buffer     : out String;
+      Count      : out Natural;
+      Timeout_MS : Timeout_Milliseconds)
+      return Http_Client.Errors.Result_Status;
+   --  GNATdoc contract.
+   --  @param Item Subprogram parameter.
+   --  @param Buffer Destination buffer. Bytes are written from Buffer'First.
+   --  @param Count Number of bytes stored in Buffer.
+   --  @param Timeout_MS Temporary receive timeout for this call only. Zero
+   --         keeps the connection's configured behaviour.
+   --  @return Ok when bytes were read, Timeout when the deadline passed with
+   --          nothing read, End_Of_Stream on a clean close, Not_Connected when
+   --          no socket is open, or Read_Failed.
+   --  Read up to Buffer'Length raw bytes, waiting no longer than Timeout_MS.
+   --
+   --  The connection's own timeout setting is restored before returning, so a
+   --  caller that borrows a shorter deadline for one read does not change the
+   --  connection.
+
    function Close
      (Item : in out Connection) return Http_Client.Errors.Result_Status;
    --  GNATdoc contract.

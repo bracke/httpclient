@@ -1,6 +1,6 @@
 # http_client
 
-`http_client` is an Ada 2022 HTTP/HTTPS client library for explicit, correctness-oriented network applications. It provides conservative URI parsing, validated request/header models, HTTP/1.1 execution, HTTPS/TLS through OpenSSL, HTTP/2 foundations and execution support, explicit proxy/SOCKS configuration, retries, redirects, cookies, decompression, streaming, upload and multipart helpers, in-memory and persistent caches, diagnostics, client certificates, bounded async integration, and experimental HTTP/3/QUIC protocol boundaries.
+`http_client` is an Ada 2022 HTTP/HTTPS client library for explicit, correctness-oriented network applications. It provides conservative URI parsing, validated request/header models, HTTP/1.1 execution, HTTPS/TLS through `ssllib`, HTTP/2 foundations and execution support, explicit proxy/SOCKS configuration, retries, redirects, cookies, decompression, streaming, upload and multipart helpers, in-memory and persistent caches, diagnostics, client certificates, bounded async integration, and experimental HTTP/3/QUIC protocol boundaries.
 
 This repository is currently prepared toward a **1.0.0 release**. The intended stable API surface, compatibility policy, default limits, and release checklist are documented under [`docs/`](docs/DOCUMENTATION_INDEX.md). The development manifest may use a temporary workspace pin to the sibling Ada `zlib` checkout for local validation; the publishable manifest is `httpclient.alire.release.toml`, which must remain free of local pins.
 
@@ -79,7 +79,21 @@ For a local checkout, build the provided project file:
 alr exec -- gprbuild -P httpclient.gpr
 ```
 
-The crate depends on OpenSSL and an Ada `zlib` library. Http_Client imports no C zlib symbols; HTTP content-coding policy lives in HttpClient, while gzip/deflate mechanics are delegated through the internal Ada adapter `Http_Client.Zlib_Decompression`. Platform-specific TLS/crypto installation details are intentionally left to the Alire/toolchain environment and the package manager used by the target system.
+The crate depends on `ssllib` — a pure-Ada TLS 1.3 and restricted TLS 1.2
+implementation — and an Ada `zlib` library. There is no OpenSSL, no other C TLS
+library, and no TLS C binding: the TLS transport is Ada calling Ada, and the
+only C left in this crate is three small platform bridges that have nothing to
+do with TLS.
+
+One consequence is worth stating plainly rather than discovering:
+**`TLS_Options.Disable_Certificate_Verification` is no longer honoured.** It is
+refused with `Unsupported_Feature`, from `Validate_Options` onward, before a
+socket is opened. `ssllib` has no way to disable certificate or host-name
+verification — not a default that can be changed, absent — so honouring the
+field is not possible and ignoring it would leave a caller believing it had
+opted out of something it had not. Code that used it to reach a self-signed
+server sets `CA_File` to that server's certificate instead, which is what the
+option was usually standing in for. Http_Client imports no C zlib symbols; HTTP content-coding policy lives in HttpClient, while gzip/deflate mechanics are delegated through the internal Ada adapter `Http_Client.Zlib_Decompression`. Platform-specific TLS/crypto installation details are intentionally left to the Alire/toolchain environment and the package manager used by the target system.
 
 ## First request
 
@@ -158,7 +172,7 @@ The 1.0.0 stable surface covers ordinary user-facing APIs for:
 - URI parsing and validation
 - headers, requests, responses, and HTTP status handling
 - HTTP/1.1 serialization, response reading, and execution
-- HTTPS/TLS options and OpenSSL-backed TLS transport behavior
+- HTTPS/TLS options and `ssllib`-backed TLS transport behavior
 - high-level client configuration and execution
 - redirects, retries, cookies, decompression, and resource limits
 - HTTP proxy and SOCKS5 proxy configuration
@@ -360,7 +374,15 @@ HTTP/1.1 streaming reads expose entity bytes, not transfer framing. Chunked resp
 
 ### TLS and proxy fixture policy
 
-The first release package does not include project-owned C TLS, HTTP CONNECT, or SOCKS5 test fixtures and does not link pthread-based fixture support. The production OpenSSL bridge remains the only allowed project-owned C source. Loopback end-to-end TLS/proxy fixture coverage is implemented in Ada task-based test packages.
+The first release package does not include project-owned C TLS, HTTP CONNECT, or SOCKS5 test fixtures and does not link pthread-based fixture support. There is no longer a project-owned C TLS source at all: the TLS transport is
+Ada over `ssllib`. The encrypted cache's AES-256-GCM, PBKDF2-HMAC-SHA256 and digests are CryptoLib
+rather than OpenSSL EVP, so that C bridge is gone too; the formats are
+unchanged, and a cache written by an earlier build still opens.
+
+OpenSSL appears in this repository only in the test crate, where it runs a
+local TLS *server* for the client to be tested against -- which is the point of
+it, since a client checked only against a server sharing its own code proves
+that the code agrees with itself. Loopback end-to-end TLS/proxy fixture coverage is implemented in Ada task-based test packages.
 
 ### HTTPS-over-HTTP-CONNECT
 

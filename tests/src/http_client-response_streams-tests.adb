@@ -1817,7 +1817,11 @@ package body Http_Client.Response_Streams.Tests is
          "proxy for streaming HTTPS CONNECT test should parse");
       Options.Proxy := Proxy;
       Apply_Test_Timeouts (Options);
-      Options.TLS.Disable_Certificate_Verification := True;
+      --  Verification is not disabled here any more: the TLS backend has no
+      --  switch for it, and asking is refused before a socket is opened --
+      --  which would mean the proxy never saw the CONNECT this test is about.
+      --  These tests assert the shape of the proxy exchange, not a completed
+      --  TLS session, so the handshake is allowed to fail after it.
 
       Assert_Parse_Ok
         ("https://example.com/repo.git/info/refs?service=git-upload-pack",
@@ -1985,7 +1989,11 @@ package body Http_Client.Response_Streams.Tests is
          "streaming CONNECT test proxy authorization should configure");
       Options.Proxy := Proxy;
       Apply_Test_Timeouts (Options);
-      Options.TLS.Disable_Certificate_Verification := True;
+      --  Verification is not disabled here any more: the TLS backend has no
+      --  switch for it, and asking is refused before a socket is opened --
+      --  which would mean the proxy never saw the CONNECT this test is about.
+      --  These tests assert the shape of the proxy exchange, not a completed
+      --  TLS session, so the handshake is allowed to fail after it.
 
       Assert_Parse_Ok
         ("https://example.com/repo.git/info/refs?service=git-upload-pack",
@@ -2064,7 +2072,11 @@ package body Http_Client.Response_Streams.Tests is
       Proxy := Http_Client.Proxies.SOCKS5 ("127.0.0.1", Port);
       Options.Proxy := Proxy;
       Apply_Test_Timeouts (Options);
-      Options.TLS.Disable_Certificate_Verification := True;
+      --  Verification is not disabled here any more: the TLS backend has no
+      --  switch for it, and asking is refused before a socket is opened --
+      --  which would mean the proxy never saw the CONNECT this test is about.
+      --  These tests assert the shape of the proxy exchange, not a completed
+      --  TLS session, so the handshake is allowed to fail after it.
 
       Assert_Parse_Ok
         ("https://example.com/repo.git/info/refs?service=git-upload-pack",
@@ -2293,7 +2305,11 @@ package body Http_Client.Response_Streams.Tests is
          "streaming SOCKS tunnel test credentials should configure");
       Options.Proxy := Proxy;
       Apply_Test_Timeouts (Options);
-      Options.TLS.Disable_Certificate_Verification := True;
+      --  Verification is not disabled here any more: the TLS backend has no
+      --  switch for it, and asking is refused before a socket is opened --
+      --  which would mean the proxy never saw the CONNECT this test is about.
+      --  These tests assert the shape of the proxy exchange, not a completed
+      --  TLS session, so the handshake is allowed to fail after it.
 
       Assert_Parse_Ok
         ("https://example.com/repo.git/info/refs?service=git-upload-pack",
