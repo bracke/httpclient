@@ -15,7 +15,24 @@ private with SSL.Credentials;
 private with SSL.Transports;
 private with SSL.Trust;
 
-package Http_Client.Transports.TLS is
+--  Not SPARK, and it cannot be.
+--
+--  The bridge in the private part holds `access
+--  Http_Client.Transports.TCP.Connection`, and a TCP connection is a
+--  controlled type: it closes its socket when it goes out of scope, which is
+--  the whole reason it is controlled. SPARK does not admit controlled types,
+--  so an access to one inside a type that must be in SPARK is refused --
+--  "access to incomplete type access to Connection is required to be in
+--  SPARK". The proof run has failed on that line since the OpenSSL bridges
+--  were replaced with ssllib, which is every run of it since 2026-08-05.
+--
+--  Marked rather than argued with: this package is a binding between two
+--  libraries' notions of a socket, and proving a binding is not what the
+--  proof run is for. Http_Client.Transports, which it is a child of, stays
+--  SPARK_Mode => On.
+package Http_Client.Transports.TLS
+  with SPARK_Mode => Off
+is
    --  Release surface: stable public API for 1.0.0.
    --  Source compatibility for documented public declarations in this
    --  package is covered by docs/compatibility.md unless a declaration

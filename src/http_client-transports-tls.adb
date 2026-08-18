@@ -16,7 +16,9 @@ with SSL.Versions;
 with Http_Client.Proxies; use Http_Client.Proxies;
 with Http_Client.Transports.SOCKS;
 
-package body Http_Client.Transports.TLS is
+package body Http_Client.Transports.TLS
+  with SPARK_Mode => Off
+is
    use type Http_Client.Errors.Result_Status;
    use type Ada.Strings.Unbounded.Unbounded_String;
    use type Http_Client.HTTP2.HTTP2_Mode;
