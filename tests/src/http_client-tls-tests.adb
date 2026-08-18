@@ -8,6 +8,10 @@ with Ada.Strings.Unbounded; use Ada.Strings.Unbounded;
 with GNAT.Sockets;
 
 with AUnit.Assertions;
+with SSL.Clocks;
+with SSL.Limits;
+with SSL.Trust;
+with SSL.Errors;
 with Http_Client.Ada_Test_Fixtures;
 with Http_Client.Cache;
 
@@ -1673,10 +1677,60 @@ package body Http_Client.TLS.Tests is
          raise;
    end AUnit_Test_Direct_HTTPS_POST_Chunked_Upload_Trailers_And_Expect;
 
+   --  This host's own trust store must load.
+   --
+   --  Every HTTPS request that does not name its own anchors goes through it,
+   --  so a store this library will not accept is a client that cannot reach
+   --  anything at all -- and that is what happened: a stock Windows runner
+   --  carries 563 root certificates, Maximum_Trust_Anchors was 512, and
+   --  loading refuses an over-large store rather than truncating it. Every
+   --  request on that host failed with CA_Store_Failed, and what a consumer
+   --  saw was an 82 MB download that would not start.
+   --
+   --  Asserted on the host the suite is running on rather than against a
+   --  fixture, because the number that broke it is a property of the host.
+   --  A machine with no system store at all is a real answer and not a
+   --  failure; what must not happen is a store this library reads and then
+   --  refuses.
+   procedure AUnit_Test_The_Host_Trust_Store_Loads
+     (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   procedure AUnit_Test_The_Host_Trust_Store_Loads
+     (T : in out AUnit.Test_Cases.Test_Case'Class)
+   is
+      pragma Unreferenced (T);
+
+      Anchors : SSL.Trust.Snapshot;
+      Error   : SSL.Errors.Error_Information;
+
+      use type SSL.Errors.Error_Code;
+   begin
+      SSL.Trust.Load_System_Anchors
+        (Anchors, SSL.Clocks.Current_UTC, SSL.Limits.Default_Limits, Error);
+
+      if SSL.Errors.Is_Error (Error)
+        and then SSL.Errors.Code_Of (Error)
+                 = SSL.Errors.Code_System_Trust_Unavailable
+      then
+         --  Nothing to read here. A container without ca-certificates is
+         --  exactly this, and it is not this library's failure.
+         return;
+      end if;
+
+      AUnit.Assertions.Assert
+        (not SSL.Errors.Is_Error (Error),
+         "this host has a trust store and the library would not take it: "
+         & SSL.Errors.Image (Error));
+   end AUnit_Test_The_Host_Trust_Store_Loads;
+
    overriding
    procedure Register_Tests (T : in out Section_Test_Case) is
       use AUnit.Test_Cases.Registration;
    begin
+      Register_Routine
+        (T,
+         AUnit_Test_The_Host_Trust_Store_Loads'Access,
+         "Test_The_Host_Trust_Store_Loads");
       Register_Routine
         (T,
          AUnit_Test_Direct_HTTPS_GET_With_Configured_CA_Succeeds'Access,

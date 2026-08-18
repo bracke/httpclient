@@ -9,7 +9,7 @@ project Tests is
 
    package Compiler is
       for Default_Switches ("Ada") use
-        Tests_Config.Ada_Compiler_Switches & ("-gnat2022", "-gnatyM120", "-gnatX", "-gnatwU");
+        Tests_Config.Ada_Compiler_Switches & ("-gnat2022", "-gnatyM120", "-gnatX0", "-gnatwU");
    end Compiler;
 
 
