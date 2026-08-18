@@ -825,6 +825,57 @@ package body Http_Client.Ada_Test_Fixtures is
       when others => return 0;
    end Receive_Some;
 
+   --  What a read on a tunnelled socket found.
+   --
+   --  Receive_Some cannot tell these apart: a timeout, a peer that closed and
+   --  an error all come back as zero octets. For a pump that is fine only if
+   --  it never has to decide *why* it read nothing -- and this one did, by
+   --  counting silences and tearing the tunnel down after enough of them. A
+   --  TLS handshake goes quiet while each end does its arithmetic, so on a
+   --  host slow enough the fixture closed the tunnel mid-handshake and the
+   --  test under it failed. That is why five of these failed on Windows, a
+   --  different five each run.
+   type Read_Outcome is (Read_Data, Read_Idle, Read_Closed);
+
+   procedure Receive_Chunk
+     (Sock    : S.Socket_Type;
+      Buffer  : out Ada.Streams.Stream_Element_Array;
+      Count   : out Natural;
+      Outcome : out Read_Outcome)
+   is
+      Last : Ada.Streams.Stream_Element_Offset;
+   begin
+      Count := 0;
+      S.Receive_Socket (Sock, Buffer, Last);
+
+      if Last < Buffer'First then
+         --  A read of nothing without an error is end of stream: the peer is
+         --  finished, and no amount of waiting will produce more.
+         Outcome := Read_Closed;
+         return;
+      end if;
+
+      Count := Natural (Last - Buffer'First + 1);
+      Outcome := Read_Data;
+   exception
+      when Error : S.Socket_Error =>
+         case S.Resolve_Exception (Error) is
+            when S.Resource_Temporarily_Unavailable
+               | S.Connection_Timed_Out
+               | S.Operation_Now_In_Progress
+               | S.Interrupted_System_Call =>
+               --  Nothing to read *yet*. The receive timeout expired, which is
+               --  how this pump takes turns; it says nothing about the peer.
+               Outcome := Read_Idle;
+
+            when others =>
+               Outcome := Read_Closed;
+         end case;
+
+      when others =>
+         Outcome := Read_Closed;
+   end Receive_Chunk;
+
    function Receive_Exact
      (Sock   : S.Socket_Type;
       Buffer : out Ada.Streams.Stream_Element_Array;
@@ -1001,6 +1052,9 @@ package body Http_Client.Ada_Test_Fixtures is
       Total_C2O    : Natural := 0;
       Total_O2C    : Natural := 0;
       Progress     : Boolean;
+      Outcome      : Read_Outcome;
+      Client_Done  : Boolean := False;
+      Origin_Done  : Boolean := False;
 
       procedure Add_C2O (Amount : Natural) is
       begin
@@ -1037,31 +1091,53 @@ package body Http_Client.Ada_Test_Fixtures is
       Configure_Tunnel_Socket_Timeouts (Client);
       Configure_Tunnel_Socket_Timeouts (Origin);
 
-      for Tick in 1 .. 1000 loop
+      for Tick in 1 .. 2_000 loop
          pragma Unreferenced (Tick);
          Progress := False;
 
-         Count := Receive_Some (Client, Buffer);
-         if Count > 0 then
-            Send_All
-              (Origin,
-               Buffer
-                 (Buffer'First
-                  .. Buffer'First + Ada.Streams.Stream_Element_Offset (Count - 1)));
-            Add_C2O (Count);
-            Progress := True;
+         if not Client_Done then
+            Receive_Chunk (Client, Buffer, Count, Outcome);
+            case Outcome is
+               when Read_Data =>
+                  Send_All
+                    (Origin,
+                     Buffer
+                       (Buffer'First
+                        .. Buffer'First + Ada.Streams.Stream_Element_Offset (Count - 1)));
+                  Add_C2O (Count);
+                  Progress := True;
+
+               when Read_Closed =>
+                  Client_Done := True;
+
+               when Read_Idle =>
+                  null;
+            end case;
          end if;
 
-         Count := Receive_Some (Origin, Buffer);
-         if Count > 0 then
-            Send_All
-              (Client,
-               Buffer
-                 (Buffer'First
-                  .. Buffer'First + Ada.Streams.Stream_Element_Offset (Count - 1)));
-            Add_O2C (Count);
-            Progress := True;
+         if not Origin_Done then
+            Receive_Chunk (Origin, Buffer, Count, Outcome);
+            case Outcome is
+               when Read_Data =>
+                  Send_All
+                    (Client,
+                     Buffer
+                       (Buffer'First
+                        .. Buffer'First + Ada.Streams.Stream_Element_Offset (Count - 1)));
+                  Add_O2C (Count);
+                  Progress := True;
+
+               when Read_Closed =>
+                  Origin_Done := True;
+
+               when Read_Idle =>
+                  null;
+            end case;
          end if;
+
+         --  One end finishing is the end of the tunnel. Waiting for both
+         --  would hold a socket open against a peer that has already gone.
+         exit when Client_Done or else Origin_Done;
 
          if Progress then
             Idle_Ticks := 0;
@@ -1069,7 +1145,12 @@ package body Http_Client.Ada_Test_Fixtures is
             Idle_Ticks := Idle_Ticks + 1;
          end if;
 
-         exit when Total_C2O > 0 and then Total_O2C > 0 and then Idle_Ticks >= 25;
+         --  A backstop, not the exit. What ends this pump is a peer that
+         --  closed; this is here so that a test whose peers both hang ends in
+         --  seconds rather than holding the suite. It is far above any pause a
+         --  handshake takes -- twenty seconds of complete silence -- where the
+         --  old bound was one second and a handshake could outlast it.
+         exit when Idle_Ticks >= 500;
       end loop;
 
       Close_Both;
