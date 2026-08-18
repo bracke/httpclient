@@ -17,7 +17,14 @@ int http_client_fsync_path(const char *path, int is_directory) {
     /* A directory handle cannot be flushed on Windows; report best-effort success. */
     if (is_directory) return 1;
 
-    h = CreateFileA(path, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE,
+    /* GENERIC_WRITE, not GENERIC_READ: FlushFileBuffers requires the handle to
+     * carry write access and fails with ERROR_ACCESS_DENIED without it. Opened
+     * read-only, every durable write on Windows reported a failed flush and the
+     * caller turned that into a failed write -- which is what
+     * Test_Atomic_File_Write_Primitives found the first time this suite was
+     * allowed to run on that host. */
+    h = CreateFileA(path, GENERIC_READ | GENERIC_WRITE,
+                    FILE_SHARE_READ | FILE_SHARE_WRITE,
                     NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
     if (h == INVALID_HANDLE_VALUE) return 0;
 
