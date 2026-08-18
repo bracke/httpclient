@@ -108,26 +108,77 @@ procedure Check_Release_Surface is
       return False;
    end Classified;
 
+   --  The name a spec declares.
+   --
+   --  Read a line at a time, skipping comments. It used to take the first
+   --  "package " anywhere in the file, which is the first one *including the
+   --  ones in prose*: a comment that said "this package is a binding between
+   --  two libraries" made this answer "is", and the check reported that `is`
+   --  had no release-surface classification.
    function Package_Name (Text : String) return String is
-      Marker : constant String := "package ";
-      Pos    : constant Natural := Ada.Strings.Fixed.Index (Text, Marker);
-      Start  : Natural;
-      Stop   : Natural;
+      Marker         : constant String := "package ";
+      Private_Marker : constant String := "private ";
+      From           : Positive := Text'First;
    begin
-      if Pos = 0 then
-         return "";
-      end if;
-      Start := Pos + Marker'Length;
-      Stop := Start;
-      while Stop <= Text'Last
-        and then Text (Stop) not in ' ' | ASCII.HT | ASCII.LF | ASCII.CR
-      loop
-         Stop := Stop + 1;
+      while From <= Text'Last loop
+         declare
+            Stop : Natural := From;
+         begin
+            while Stop <= Text'Last and then Text (Stop) /= ASCII.LF loop
+               Stop := Stop + 1;
+            end loop;
+
+            declare
+               Line  : constant String := Text (From .. Stop - 1);
+               First : Natural := Line'First;
+            begin
+               while First <= Line'Last
+                 and then Line (First) in ' ' | ASCII.HT | ASCII.CR
+               loop
+                  First := First + 1;
+               end loop;
+
+               --  `private package X is` is how half of these are written,
+               --  so the word may be the second one on the line.
+               if First + Private_Marker'Length - 1 <= Line'Last
+                 and then Line (First .. First + Private_Marker'Length - 1)
+                          = Private_Marker
+               then
+                  First := First + Private_Marker'Length;
+               end if;
+
+               --  A comment is not a declaration, whatever it talks about.
+               if First + 1 <= Line'Last
+                 and then Line (First .. First + 1) = "--"
+               then
+                  null;
+
+               elsif First + Marker'Length - 1 <= Line'Last
+                 and then Line (First .. First + Marker'Length - 1) = Marker
+               then
+                  declare
+                     Name_First : constant Positive := First + Marker'Length;
+                     Name_Last  : Natural := Name_First;
+                  begin
+                     while Name_Last <= Line'Last
+                       and then Line (Name_Last)
+                                not in ' ' | ASCII.HT | ASCII.CR
+                     loop
+                        Name_Last := Name_Last + 1;
+                     end loop;
+
+                     if Name_Last > Name_First then
+                        return Line (Name_First .. Name_Last - 1);
+                     end if;
+                  end;
+               end if;
+            end;
+
+            From := Stop + 1;
+         end;
       end loop;
-      if Stop <= Start then
-         return "";
-      end if;
-      return Text (Start .. Stop - 1);
+
+      return "";
    end Package_Name;
 
 begin
