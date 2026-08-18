@@ -859,21 +859,31 @@ package body Http_Client.Ada_Test_Fixtures is
       Outcome := Read_Data;
    exception
       when Error : S.Socket_Error =>
+         --  Named the other way round on purpose: only the errors that *say*
+         --  the connection is gone end the tunnel, and everything else is
+         --  "not yet".
+         --
+         --  Resolve_Exception works by parsing the text of the exception
+         --  message for an error code, so an error it does not recognise --
+         --  and a Windows runner produced several -- comes back as something
+         --  this case statement never named. Reading that as "the peer
+         --  closed" ended the tunnel on the first receive timeout, and all
+         --  seven CONNECT cases failed instead of five.
          case S.Resolve_Exception (Error) is
-            when S.Resource_Temporarily_Unavailable
-               | S.Connection_Timed_Out
-               | S.Operation_Now_In_Progress
-               | S.Interrupted_System_Call =>
-               --  Nothing to read *yet*. The receive timeout expired, which is
-               --  how this pump takes turns; it says nothing about the peer.
-               Outcome := Read_Idle;
+            when S.Connection_Reset_By_Peer
+               | S.Software_Caused_Connection_Abort
+               | S.Bad_File_Descriptor
+               | S.Network_Dropped_Connection_Because_Of_Reset =>
+               Outcome := Read_Closed;
 
             when others =>
-               Outcome := Read_Closed;
+               Outcome := Read_Idle;
          end case;
 
       when others =>
-         Outcome := Read_Closed;
+         --  Not a socket error at all. Nothing here knows what it was, and
+         --  the idle backstop ends the pump if it keeps happening.
+         Outcome := Read_Idle;
    end Receive_Chunk;
 
    function Receive_Exact
