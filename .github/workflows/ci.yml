@@ -169,6 +169,35 @@ jobs:
         working-directory: httpclient
         run: ./tests/bin/tests
 
+      - name: Compile release tools
+        working-directory: httpclient/tools
+        shell: bash
+        run: alr --non-interactive build
+
+      # The checks that read source files, run where the sources are read
+      # differently. They had run on Linux only, which is where a path
+      # separator and a line ending are least likely to be the problem.
+      # GNATprove stays Linux-only: it is a proof run, not a host question.
+      - name: Run release surface checks
+        working-directory: httpclient
+        shell: bash
+        run: ./tools/bin/check_release_surface
+
+      - name: Run AUnit suite registration checks
+        working-directory: httpclient
+        shell: bash
+        run: ./tools/bin/check_aunit_suite
+
+      - name: Run security corpus checks
+        working-directory: httpclient
+        shell: bash
+        run: ./tools/bin/check_security_corpus
+
+      - name: Run Git smart HTTP release guard
+        working-directory: httpclient
+        shell: bash
+        run: ./tools/bin/check_git_smart_http_release
+
   windows-build:
     name: Windows build and test
     runs-on: windows-latest
@@ -254,3 +283,33 @@ jobs:
         working-directory: httpclient
         shell: bash
         run: ./tests/bin/tests.exe
+
+      - name: Compile release tools
+        working-directory: httpclient/tools
+        shell: bash
+        run: alr --non-interactive build
+
+      # The checks that read source files, run where the sources are read
+      # differently. They had run on Linux only, which is where a path
+      # separator and a line ending are least likely to be the problem.
+      # GNATprove stays Linux-only: it is a proof run, not a host question.
+      - name: Run release surface checks
+        working-directory: httpclient
+        shell: bash
+        run: ./tools/bin/check_release_surface.exe
+
+      - name: Run AUnit suite registration checks
+        working-directory: httpclient
+        shell: bash
+        run: ./tools/bin/check_aunit_suite.exe
+
+      - name: Run security corpus checks
+        working-directory: httpclient
+        shell: bash
+        run: ./tools/bin/check_security_corpus.exe
+
+      - name: Run Git smart HTTP release guard
+        working-directory: httpclient
+        shell: bash
+        run: ./tools/bin/check_git_smart_http_release.exe
+
