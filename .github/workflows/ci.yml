@@ -150,13 +150,87 @@ jobs:
         run: alr --non-interactive build
 
   windows-build:
-    name: Windows best-effort compile
+    name: Windows build and test
     runs-on: windows-latest
-    continue-on-error: true
+    # A job that compiled nothing stood here, printing that a toolchain should
+    # be installed "when the Windows dependency layout is finalized" and
+    # exiting green. It reported success for every Windows-only defect this
+    # library had -- including the one that made every TLS connection from a
+    # Windows host fail, which a consumer's CI found instead, three crates
+    # away, as an 82 MB download that would not start.
     steps:
-      - uses: actions/checkout@v7
-      - name: Report best-effort status
-        shell: pwsh
+      - name: Check out httpclient
+        uses: actions/checkout@v7
+        with:
+          path: httpclient
+      - name: Check out sibling crates (transitive pin closure)
+        uses: bracke/project_tools/.github/actions/checkout-ada-siblings@main
+        with:
+          root: httpclient
+
+      - name: Install system libraries
+        shell: bash
         run: |
-          Write-Host "Install a GNAT/GPRbuild/OpenSSL/Ada Zlib toolchain here when the Windows dependency layout is finalized."
-          Write-Host "This job documents the matrix slot and remains non-blocking until validated."
+          # Alire's gnat_native is a mingw-w64 toolchain, so its ld needs mingw
+          # import libraries; take them from the preinstalled MSYS2.
+          pacman() { /c/msys64/usr/bin/pacman "$@"; }
+          pacman-key() { /c/msys64/usr/bin/pacman-key "$@"; }
+          pacman-key --init || true
+          pacman-key --populate msys2 || true
+
+          packages="mingw-w64-x86_64-openssl"
+
+          sync() {
+            pacman -Sy --noconfirm --needed --disable-download-timeout "$@" $packages
+          }
+
+          synced=""
+          for attempt in 1 2 3; do
+            if sync; then synced=yes; break; fi
+            echo "::warning::pacman sync attempt ${attempt} failed"
+            sleep 15
+          done
+
+          if [ -z "$synced" ]; then
+            echo "::warning::signed pacman sync failed; retrying without signature checks"
+            sed 's/^SigLevel.*/SigLevel = Never/' /c/msys64/etc/pacman.conf \
+              > /c/msys64/tmp/pacman-nosig.conf
+            for attempt in 1 2 3; do
+              if sync --config C:/msys64/tmp/pacman-nosig.conf; then synced=yes; break; fi
+              echo "::warning::unsigned pacman sync attempt ${attempt} failed"
+              sleep 15
+            done
+          fi
+
+          [ -n "$synced" ] || { echo "::error::could not install the MSYS2 packages"; exit 1; }
+
+          echo "CPATH=C:/msys64/mingw64/include" >> "$GITHUB_ENV"
+          echo "LIBRARY_PATH=C:/msys64/mingw64/lib" >> "$GITHUB_ENV"
+          echo "C:\msys64\mingw64\bin" >> "$GITHUB_PATH"
+
+      - name: Set up Alire
+        uses: alire-project/setup-alire@v6
+        with:
+          toolchain: gnat_native=15.2.1 gprbuild
+
+      - name: Raise Alire solver timeout so slow runners get a complete solution
+        shell: bash
+        run: alr settings --global --set solver.timeout 600
+
+      - name: Build library
+        working-directory: httpclient
+        shell: bash
+        run: alr --non-interactive build
+
+      - name: Build tests
+        working-directory: httpclient/tests
+        shell: bash
+        run: alr --non-interactive build
+
+      - name: Run the suite
+        # The reason this job exists. Among these is a case that loads the
+        # host's own trust store, which is the one that fails on a Windows
+        # runner whose store holds more roots than the limits allow.
+        working-directory: httpclient
+        shell: bash
+        run: ./tests/bin/tests.exe
