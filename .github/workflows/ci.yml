@@ -116,7 +116,12 @@ jobs:
 
   macos-build:
     name: macOS best-effort compile
-    runs-on: macos-latest
+    # x86_64, not macos-latest. The toolchain this workspace pins --
+    # gnat_native=15.2.1 -- ships no aarch64-darwin binary, so an arm64 runner
+    # cannot resolve it: every run of this job since the pin has stopped at
+    # "Release within requested versions not found" before compiling anything.
+    # Every other crate here is on macos-15-intel for the same reason.
+    runs-on: macos-15-intel
     continue-on-error: true
     steps:
       - name: Check out httpclient
