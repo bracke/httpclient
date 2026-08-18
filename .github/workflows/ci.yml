@@ -115,14 +115,19 @@ jobs:
         run: alr --non-interactive build --release
 
   macos-build:
-    name: macOS best-effort compile
+    name: macOS build and test
     # x86_64, not macos-latest. The toolchain this workspace pins --
     # gnat_native=15.2.1 -- ships no aarch64-darwin binary, so an arm64 runner
     # cannot resolve it: every run of this job since the pin has stopped at
     # "Release within requested versions not found" before compiling anything.
     # Every other crate here is on macos-15-intel for the same reason.
+    #
+    # It builds *and runs the suite* now, and it is allowed to fail nothing. A
+    # job that only compiles reports success for every defect that needs the
+    # code to run, and a job marked continue-on-error reports success for the
+    # rest -- which is what this one did while a host-specific TLS defect went
+    # unnoticed for two weeks.
     runs-on: macos-15-intel
-    continue-on-error: true
     steps:
       - name: Check out httpclient
         uses: actions/checkout@v7
@@ -145,9 +150,24 @@ jobs:
         shell: bash
         run: alr settings --global --set solver.timeout 600
 
+      - name: Install system libraries
+        # openssl@3 is keg-only on the x86_64 runner, so its lib directory has
+        # to be on the linker's search path.
+        run: |
+          brew list openssl@3 >/dev/null 2>&1 || brew install openssl@3
+          echo "LIBRARY_PATH=$(brew --prefix openssl@3)/lib" >> "$GITHUB_ENV"
+
       - name: Build library
         working-directory: httpclient
         run: alr --non-interactive build
+
+      - name: Build tests
+        working-directory: httpclient/tests
+        run: alr --non-interactive build
+
+      - name: Run the suite
+        working-directory: httpclient
+        run: ./tests/bin/tests
 
   windows-build:
     name: Windows build and test
