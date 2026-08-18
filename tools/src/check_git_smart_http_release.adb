@@ -754,10 +754,21 @@ begin
      (Docs & "/HTTP2_GUIDE.md",
       "HTTP/2 TLS reads and writes now honor configured TLS/TCP read and write timeout intent",
       "HTTP/2 guide must document TLS timeout-bound stalled peer behavior");
+   --  The claim is unchanged -- a TLS read that stalls comes back as a
+   --  timeout rather than hanging -- but what makes it true moved. It was a
+   --  C bridge over OpenSSL returning HC_TLS_TIMEOUT; since that bridge was
+   --  replaced by ssllib it is the Ada transport, which turns a deadline the
+   --  TLS layer reports into Http_Client.Errors.Timeout. The check followed
+   --  the file rather than the claim, so it has been failing on a file this
+   --  crate deliberately deleted.
    Require_Text
-     (Src & "/c/http_client_tls_bridge.c",
-      "HC_TLS_TIMEOUT",
-      "TLS bridge must expose timeout returns for stalled TLS I/O");
+     (Src & "/http_client-transports-tls.adb",
+      "SSL.Errors.Deadline",
+      "the TLS transport must recognise a deadline from the TLS layer");
+   Require_Text
+     (Src & "/http_client-transports-tls.adb",
+      "Http_Client.Errors.Timeout",
+      "the TLS transport must answer a stalled read with a timeout");
 
    Require_Text
      (Tests & "/http_client-http2-tests.adb",
