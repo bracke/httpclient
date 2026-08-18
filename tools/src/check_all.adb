@@ -33,7 +33,11 @@ procedure Check_All is
           ("verify Alire-selected GNAT 15 toolchain",
            Root,
            Alr,
-           [new String'("exec"), new String'("--"), new String'("gnatls"), new String'("--version")],
+           --  Qualified, because project_tools grew a second Run_Status that
+           --  takes a managed vector and an aggregate fits either.
+           GNAT.OS_Lib.Argument_List'
+             [new String'("exec"), new String'("--"), new String'("gnatls"),
+              new String'("--version")],
            Output,
            Quiet => False);
 
