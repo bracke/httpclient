@@ -1474,6 +1474,27 @@ package body Http_Client.Ada_Test_Fixtures is
                null;
          end;
 
+         --  And read whatever the client still has to say before closing.
+         --
+         --  Closing a socket whose receive queue is not empty resets the
+         --  connection on Windows, and a reset discards what was already
+         --  sent: the client lost the two bytes above, never parsed the
+         --  version, and reported a read failure instead of the deterministic
+         --  status this fixture exists to produce. Shutting the write side
+         --  down was enough on POSIX and not here.
+         --
+         --  Bounded, because the client may have nothing more to say: a few
+         --  turns of a socket whose receive timeout is twenty milliseconds.
+         declare
+            Drain : Ada.Streams.Stream_Element_Array (1 .. 1024);
+            Got   : Natural;
+         begin
+            for Turn in 1 .. 25 loop
+               Got := Receive_Some (Client, Drain);
+               exit when Got = 0;
+            end loop;
+         end;
+
          Close_Client_Server;
          raise Stop_Fixture;
       end if;
