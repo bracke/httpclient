@@ -1065,6 +1065,12 @@ package body Http_Client.Ada_Test_Fixtures is
       Outcome      : Read_Outcome;
       Client_Done  : Boolean := False;
       Origin_Done  : Boolean := False;
+      Selector     : S.Selector_Type;
+      Readable     : S.Socket_Set_Type;
+      Writable     : S.Socket_Set_Type;
+      Ready        : S.Selector_Status;
+
+      use type S.Selector_Status;
 
       procedure Add_C2O (Amount : Natural) is
       begin
@@ -1101,53 +1107,79 @@ package body Http_Client.Ada_Test_Fixtures is
       Configure_Tunnel_Socket_Timeouts (Client);
       Configure_Tunnel_Socket_Timeouts (Origin);
 
-      for Tick in 1 .. 2_000 loop
+      --  Which socket has something on it, asked of the host rather than
+      --  guessed by taking turns.
+      --
+      --  This pump used to alternate blocking reads with a twenty-millisecond
+      --  receive timeout on each, which makes the timeout's behaviour part of
+      --  the fixture -- and on Windows it is not the same behaviour. A select
+      --  says which side is ready and the read that follows cannot block, so
+      --  the pump no longer depends on a timeout at all, and a side with
+      --  nothing to say costs nothing to skip.
+      S.Create_Selector (Selector);
+
+      for Tick in 1 .. 4_000 loop
          pragma Unreferenced (Tick);
          Progress := False;
 
+         S.Empty (Readable);
+         S.Empty (Writable);
+
          if not Client_Done then
-            Receive_Chunk (Client, Buffer, Count, Outcome);
-            case Outcome is
-               when Read_Data =>
-                  Send_All
-                    (Origin,
-                     Buffer
-                       (Buffer'First
-                        .. Buffer'First + Ada.Streams.Stream_Element_Offset (Count - 1)));
-                  Add_C2O (Count);
-                  Progress := True;
-
-               when Read_Closed =>
-                  Client_Done := True;
-
-               when Read_Idle =>
-                  null;
-            end case;
+            S.Set (Readable, Client);
          end if;
-
          if not Origin_Done then
-            Receive_Chunk (Origin, Buffer, Count, Outcome);
-            case Outcome is
-               when Read_Data =>
-                  Send_All
-                    (Client,
-                     Buffer
-                       (Buffer'First
-                        .. Buffer'First + Ada.Streams.Stream_Element_Offset (Count - 1)));
-                  Add_O2C (Count);
-                  Progress := True;
-
-               when Read_Closed =>
-                  Origin_Done := True;
-
-               when Read_Idle =>
-                  null;
-            end case;
+            S.Set (Readable, Origin);
          end if;
 
-         --  One end finishing is the end of the tunnel. Waiting for both
-         --  would hold a socket open against a peer that has already gone.
          exit when Client_Done or else Origin_Done;
+
+         S.Check_Selector
+           (Selector, Readable, Writable, Ready, Timeout => 0.05);
+
+         if Ready = S.Completed then
+            if S.Is_Set (Readable, Client) then
+               Receive_Chunk (Client, Buffer, Count, Outcome);
+               case Outcome is
+                  when Read_Data =>
+                     Send_All
+                       (Origin,
+                        Buffer
+                          (Buffer'First
+                           .. Buffer'First
+                              + Ada.Streams.Stream_Element_Offset (Count - 1)));
+                     Add_C2O (Count);
+                     Progress := True;
+
+                  when Read_Closed =>
+                     Client_Done := True;
+
+                  when Read_Idle =>
+                     null;
+               end case;
+            end if;
+
+            if not Origin_Done and then S.Is_Set (Readable, Origin) then
+               Receive_Chunk (Origin, Buffer, Count, Outcome);
+               case Outcome is
+                  when Read_Data =>
+                     Send_All
+                       (Client,
+                        Buffer
+                          (Buffer'First
+                           .. Buffer'First
+                              + Ada.Streams.Stream_Element_Offset (Count - 1)));
+                     Add_O2C (Count);
+                     Progress := True;
+
+                  when Read_Closed =>
+                     Origin_Done := True;
+
+                  when Read_Idle =>
+                     null;
+               end case;
+            end if;
+         end if;
 
          if Progress then
             Idle_Ticks := 0;
@@ -1155,13 +1187,14 @@ package body Http_Client.Ada_Test_Fixtures is
             Idle_Ticks := Idle_Ticks + 1;
          end if;
 
-         --  A backstop, not the exit. What ends this pump is a peer that
+         --  A backstop, not the exit. What ends this pump is an end that
          --  closed; this is here so that a test whose peers both hang ends in
-         --  seconds rather than holding the suite. It is far above any pause a
-         --  handshake takes -- twenty seconds of complete silence -- where the
-         --  old bound was one second and a handshake could outlast it.
-         exit when Idle_Ticks >= 500;
+         --  seconds rather than holding the suite -- twenty seconds of
+         --  complete silence, far longer than any handshake pause.
+         exit when Idle_Ticks >= 400;
       end loop;
+
+      S.Close_Selector (Selector);
 
       Close_Both;
    exception
