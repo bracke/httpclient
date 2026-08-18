@@ -1594,7 +1594,13 @@ package body Http_Client.Ada_Test_Fixtures is
       TLS_Server_Open := False;
       TLS_State.Reset (C.int (Mode), Certificate_File, Private_Key_File);
       TLS_Current := new TLS_Server;
-      for I in 1 .. 200 loop
+      --  Fifteen seconds, where this waited two. What is being waited for is a
+      --  task to start, create a socket and bind it, and on a loaded runner --
+      --  with the previous fixture still shutting down beside it -- two
+      --  seconds is a race rather than a bound. It is a backstop: a fixture
+      --  that starts takes milliseconds, and one that never starts should end
+      --  the test rather than the suite.
+      for I in 1 .. 1_500 loop
          exit when TLS_State.Port /= 0 or else TLS_State.Result /= 0;
          delay 0.01;
       end loop;
@@ -1613,14 +1619,14 @@ package body Http_Client.Ada_Test_Fixtures is
          TLS_Server_Open := False;
       end if;
 
-      for I in 1 .. 200 loop
+      for I in 1 .. 1_500 loop
          exit when TLS_Current = null or else TLS_Current.all'Terminated;
          delay 0.01;
       end loop;
 
       if TLS_Current /= null and then not TLS_Current.all'Terminated then
          abort TLS_Current.all;
-         for I in 1 .. 200 loop
+         for I in 1 .. 1_500 loop
             exit when TLS_Current.all'Terminated;
             delay 0.01;
          end loop;
@@ -1655,7 +1661,7 @@ package body Http_Client.Ada_Test_Fixtures is
       Proxy_Server_Open := False;
       Proxy_State.Reset (Origin_Host, Origin_Port, C.int (Mode), Expected_Proxy_Auth);
       Proxy_Current := new Proxy_Server;
-      for I in 1 .. 200 loop
+      for I in 1 .. 1_500 loop
          exit when Proxy_State.Port /= 0 or else Proxy_Current.all'Terminated;
          delay 0.01;
       end loop;
@@ -1679,14 +1685,14 @@ package body Http_Client.Ada_Test_Fixtures is
          Proxy_Server_Open := False;
       end if;
 
-      for I in 1 .. 200 loop
+      for I in 1 .. 1_500 loop
          exit when Proxy_Current = null or else Proxy_Current.all'Terminated;
          delay 0.01;
       end loop;
 
       if Proxy_Current /= null and then not Proxy_Current.all'Terminated then
          abort Proxy_Current.all;
-         for I in 1 .. 200 loop
+         for I in 1 .. 1_500 loop
             exit when Proxy_Current.all'Terminated;
             delay 0.01;
          end loop;
@@ -1727,7 +1733,7 @@ package body Http_Client.Ada_Test_Fixtures is
       SOCKS_Server_Open := False;
       SOCKS_State.Reset (Origin_Host, Origin_Port, C.int (Mode), Expected_User, Expected_Pass);
       SOCKS_Current := new SOCKS_Server;
-      for I in 1 .. 200 loop
+      for I in 1 .. 1_500 loop
          exit when SOCKS_State.Port /= 0 or else SOCKS_Current.all'Terminated;
          delay 0.01;
       end loop;
@@ -1751,14 +1757,14 @@ package body Http_Client.Ada_Test_Fixtures is
          SOCKS_Server_Open := False;
       end if;
 
-      for I in 1 .. 200 loop
+      for I in 1 .. 1_500 loop
          exit when SOCKS_Current = null or else SOCKS_Current.all'Terminated;
          delay 0.01;
       end loop;
 
       if SOCKS_Current /= null and then not SOCKS_Current.all'Terminated then
          abort SOCKS_Current.all;
-         for I in 1 .. 200 loop
+         for I in 1 .. 1_500 loop
             exit when SOCKS_Current.all'Terminated;
             delay 0.01;
          end loop;
