@@ -4,7 +4,7 @@ with Ada.Streams.Stream_IO;
 with CryptoLib.Ciphers;
 with CryptoLib.Errors;
 with CryptoLib.Hashes;
-with CryptoLib.MACs;
+with CryptoLib.Macs;
 with CryptoLib.Random;
 
 package body Http_Client.Crypto is
@@ -276,7 +276,7 @@ package body Http_Client.Crypto is
 
       declare
          Derived : constant Ada.Streams.Stream_Element_Array :=
-           CryptoLib.MACs.PBKDF2_HMAC_SHA256
+           CryptoLib.Macs.PBKDF2_HMAC_SHA256
              (Password_Data => To_Octets (Password),
               Salt_Data     => To_Octets (Salt),
               Iterations    => Iterations,
