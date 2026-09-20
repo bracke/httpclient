@@ -30,6 +30,7 @@ package body Http_Client.Response_Streams is
    use type Http_Client.Diagnostics.Event_Kind;
    use type Http_Client.Decompression.Unsupported_Encoding_Policy;
    use type Http_Client.Decompression.Deflate_Decoding_Mode;
+   use type Interfaces.Unsigned_64;
 
    CR : constant Character := Character'Val (13);
    LF : constant Character := Character'Val (10);
@@ -190,6 +191,50 @@ package body Http_Client.Response_Streams is
    function Parse_Natural_Strict (Text : String; Value : out Natural) return Boolean
       renames H2_Common.Parse_Natural;
 
+   --  64-bit strict decimal parse for Content-Length, whose file-download
+   --  values routinely exceed Natural'Last (2 GiB). Same acceptance rules as
+   --  H2_Common.Parse_Natural, only wider.
+   function Parse_Unsigned_64_Strict
+     (Text : String; Value : out Interfaces.Unsigned_64) return Boolean
+   is
+      Acc : Interfaces.Unsigned_64 := 0;
+   begin
+      Value := 0;
+      if Text'Length = 0 then
+         return False;
+      end if;
+      for C of Text loop
+         if C not in '0' .. '9' then
+            return False;
+         end if;
+         declare
+            Digit : constant Interfaces.Unsigned_64 :=
+              Interfaces.Unsigned_64 (Character'Pos (C) - Character'Pos ('0'));
+         begin
+            if Acc > (Interfaces.Unsigned_64'Last - Digit) / 10 then
+               return False;
+            end if;
+            Acc := Acc * 10 + Digit;
+         end;
+      end loop;
+      Value := Acc;
+      return True;
+   end Parse_Unsigned_64_Strict;
+
+   --  The body-size ceiling the streaming layer enforces. The download path
+   --  supplies a 64-bit override in Max_Body_Size_64; everything else keeps the
+   --  historical Natural Max_Body_Size bound.
+   function Effective_Max_Body
+     (Options : Streaming_Options) return Interfaces.Unsigned_64
+   is
+   begin
+      if Options.Max_Body_Size_64 > 0 then
+         return Options.Max_Body_Size_64;
+      else
+         return Interfaces.Unsigned_64 (Options.Max_Body_Size);
+      end if;
+   end Effective_Max_Body;
+
    subtype H2_Peer_Settings is H2_Common.Peer_Settings;
 
    function H2_Parse_Peer_Settings
@@ -295,7 +340,7 @@ package body Http_Client.Response_Streams is
       Code      : Http_Client.Types.Status_Code;
       Status    : Http_Client.Errors.Result_Status;
       Response_Headers : Http_Client.Headers.Header_List := Http_Client.Headers.Empty;
-      CL        : Natural := 0;
+      CL        : Interfaces.Unsigned_64 := 0;
    begin
       Status := Http_Client.HTTP2.Mapping.Validate_Response_Headers (Headers);
       if Status /= Http_Client.Errors.Ok then
@@ -312,11 +357,11 @@ package body Http_Client.Response_Streams is
       if Http_Client.Headers.Count (Headers, "content-length") > 1 then
          return Http_Client.Errors.HTTP2_Protocol_Error;
       elsif Http_Client.Headers.Contains (Headers, "content-length") then
-         if not Parse_Natural_Strict
+         if not Parse_Unsigned_64_Strict
            (Http_Client.Headers.Get (Headers, "content-length"), CL)
          then
             return Http_Client.Errors.HTTP2_Protocol_Error;
-         elsif CL > Options.Max_Body_Size then
+         elsif CL > Effective_Max_Body (Options) then
             return Http_Client.Errors.Response_Too_Large;
          end if;
          Stream.H2_Content_Length_Set := True;
@@ -350,7 +395,7 @@ package body Http_Client.Response_Streams is
          Body_Text => "");
       Stream.Mode := Fixed_Length;
       Stream.Remaining := 0;
-      Stream.Max_Body := Options.Max_Body_Size;
+      Stream.Max_Body := Effective_Max_Body (Options);
       Stream.Read_Quantum := Options.Read_Buffer_Size;
       Stream.Body_Read := 0;
       Stream.Had_Response := True;
@@ -1419,14 +1464,14 @@ package body Http_Client.Response_Streams is
      (Header_Text : String;
       Request     : Http_Client.Requests.Request;
       Mode        : out Body_Mode;
-      Length      : out Natural) return Http_Client.Errors.Result_Status
+      Length      : out Interfaces.Unsigned_64) return Http_Client.Errors.Result_Status
    is
       Cursor       : Positive := Header_Text'First;
       Line_End     : Natural;
       Parsed_Code  : Natural := 0;
       Status_Code  : Http_Client.Types.Status_Code := 200;
       Has_CL       : Boolean := False;
-      CL           : Natural := 0;
+      CL           : Interfaces.Unsigned_64 := 0;
       Has_TE       : Boolean := False;
       TE_Chunked   : Boolean := False;
    begin
@@ -1491,7 +1536,7 @@ package body Http_Client.Response_Streams is
                Name : constant String := Line (Line'First .. Colon - 1);
                Value : constant String := Trim_OWS (Line (Colon + 1 .. Line'Last));
                Lower_Name : constant String := Lower (Name);
-               Parsed : Natural := 0;
+               Parsed : Interfaces.Unsigned_64 := 0;
             begin
                if not Http_Client.Headers.Is_Valid_Name (Name)
                  or else not Http_Client.Headers.Is_Valid_Value (Value)
@@ -1511,7 +1556,7 @@ package body Http_Client.Response_Streams is
                   if Has_CL then
                      return Http_Client.Errors.Invalid_Header;
                   end if;
-                  if not Parse_Natural_Strict (Value, Parsed) then
+                  if not Parse_Unsigned_64_Strict (Value, Parsed) then
                      return Http_Client.Errors.Invalid_Header;
                   end if;
                   Has_CL := True;
@@ -1756,7 +1801,7 @@ package body Http_Client.Response_Streams is
       Status     : Http_Client.Errors.Result_Status;
       Header_End : Natural := 0;
       Mode       : Body_Mode := No_Body;
-      Length     : Natural := 0;
+      Length     : Interfaces.Unsigned_64 := 0;
    begin
       Continue_Granted := False;
 
@@ -1805,13 +1850,13 @@ package body Http_Client.Response_Streams is
                     (Text (Text'First .. Header_End), Request, Mode, Length);
                   if Status /= Http_Client.Errors.Ok then
                      return Status;
-                  elsif Length > Options.Max_Body_Size then
+                  elsif Length > Effective_Max_Body (Options) then
                      return Http_Client.Errors.Response_Too_Large;
                   end if;
 
                   Stream.Mode := Mode;
                   Stream.Remaining := Length;
-                  Stream.Max_Body := Options.Max_Body_Size;
+                  Stream.Max_Body := Effective_Max_Body (Options);
                   Stream.Max_Trailer_Size := Options.Max_Header_Size;
                   Stream.Max_Trailer_Line_Size := Options.Max_Header_Line_Size;
                   Stream.Trailer_Read := 0;
@@ -2179,8 +2224,8 @@ package body Http_Client.Response_Streams is
    begin
       Stream.Meta := Response;
       Stream.Mode := Fixed_Length;
-      Stream.Remaining := Payload'Length;
-      Stream.Max_Body := Options.Max_Body_Size;
+      Stream.Remaining := Interfaces.Unsigned_64 (Payload'Length);
+      Stream.Max_Body := Effective_Max_Body (Options);
       Stream.Read_Quantum := Options.Read_Buffer_Size;
       Stream.Body_Read := 0;
       Stream.Lookahead := To_Unbounded_String (Payload);
@@ -2256,7 +2301,7 @@ package body Http_Client.Response_Streams is
       Header_End  : Natural := 0;
       Body_First  : Natural := 0;
       Mode        : Body_Mode := No_Body;
-      Length      : Natural := 0;
+      Length      : Interfaces.Unsigned_64 := 0;
       Use_Proxy   : constant Boolean := Http_Client.Proxies.Is_Enabled (Options.Proxy);
       Target_Mode : Http_Client.HTTP1.Request_Target_Mode := Http_Client.HTTP1.Origin_Form;
       Open_Host   : Unbounded_String;
@@ -2739,14 +2784,14 @@ package body Http_Client.Response_Streams is
                   if Status /= Http_Client.Errors.Ok then
                      exit;
                   end if;
-                  if Length > Options.Max_Body_Size then
+                  if Length > Effective_Max_Body (Options) then
                      Status := Http_Client.Errors.Response_Too_Large;
                      exit;
                   end if;
                   Body_First := Header_End + 1;
                   Stream.Mode := Mode;
                   Stream.Remaining := Length;
-                  Stream.Max_Body := Options.Max_Body_Size;
+                  Stream.Max_Body := Effective_Max_Body (Options);
                   Stream.Max_Trailer_Size := Options.Max_Header_Size;
                   Stream.Max_Trailer_Line_Size := Options.Max_Header_Line_Size;
                   Stream.Trailer_Read := 0;
@@ -2767,12 +2812,16 @@ package body Http_Client.Response_Streams is
                         Status := Http_Client.Errors.Protocol_Error;
                         exit;
                      elsif Stream.Mode = Fixed_Length
-                       and then Ada.Strings.Unbounded.Length (Stream.Lookahead) > Stream.Remaining
+                       and then Interfaces.Unsigned_64
+                                  (Ada.Strings.Unbounded.Length (Stream.Lookahead))
+                                > Stream.Remaining
                      then
                         Status := Http_Client.Errors.Protocol_Error;
                         exit;
                      elsif Stream.Mode = Close_Delimited
-                       and then Ada.Strings.Unbounded.Length (Stream.Lookahead) > Options.Max_Body_Size
+                       and then Interfaces.Unsigned_64
+                                  (Ada.Strings.Unbounded.Length (Stream.Lookahead))
+                                > Effective_Max_Body (Options)
                      then
                         Status := Http_Client.Errors.Response_Too_Large;
                         exit;
@@ -3122,14 +3171,17 @@ package body Http_Client.Response_Streams is
                         return Http_Client.Errors.Ok;
                      end if;
 
-                     if Take > Stream.Max_Body or else Stream.Body_Read > Stream.Max_Body - Take then
+                     if Interfaces.Unsigned_64 (Take) > Stream.Max_Body
+                       or else Stream.Body_Read
+                                 > Stream.Max_Body - Interfaces.Unsigned_64 (Take)
+                     then
                         return Fail_Chunked (Stream, Http_Client.Errors.Response_Too_Large, Last);
                      end if;
 
                      Buffer (Buffer'First + Last .. Buffer'First + Last + Take - 1) :=
                        LA (LA'First .. LA'First + Take - 1);
                      Last := Last + Take;
-                     Stream.Body_Read := Stream.Body_Read + Take;
+                     Stream.Body_Read := Stream.Body_Read + Interfaces.Unsigned_64 (Take);
                      Stream.Chunk_Remaining := Stream.Chunk_Remaining - Take;
                      Consume_Raw (Stream, Take);
 
@@ -3473,7 +3525,8 @@ package body Http_Client.Response_Streams is
          if LA'Length > 0 then
             Want := Natural'Min (Buffer'Length, LA'Length);
             if Stream.Mode = Fixed_Length then
-               Want := Natural'Min (Want, Stream.Remaining);
+               Want := Natural (Interfaces.Unsigned_64'Min
+                 (Interfaces.Unsigned_64 (Want), Stream.Remaining));
             end if;
             Buffer (Buffer'First .. Buffer'First + Want - 1) := LA (LA'First .. LA'First + Want - 1);
             Last := Want;
@@ -3483,12 +3536,12 @@ package body Http_Client.Response_Streams is
                Stream.Lookahead := To_Unbounded_String (LA (LA'First + Want .. LA'Last));
             end if;
             if Stream.Mode = Fixed_Length then
-               Stream.Remaining := Stream.Remaining - Want;
+               Stream.Remaining := Stream.Remaining - Interfaces.Unsigned_64 (Want);
                if Stream.Remaining = 0 then
                   Stream.Finished := True;
                end if;
             end if;
-            Stream.Body_Read := Stream.Body_Read + Want;
+            Stream.Body_Read := Stream.Body_Read + Interfaces.Unsigned_64 (Want);
             if Stream.Body_Read > Stream.Max_Body then
                Stream.Failed := True;
                Stream.Last_Result := Http_Client.Errors.Response_Too_Large;
@@ -3533,7 +3586,8 @@ package body Http_Client.Response_Streams is
       end;
 
       if Stream.Mode = Fixed_Length then
-         Want := Natural'Min (Buffer'Length, Stream.Remaining);
+         Want := Natural (Interfaces.Unsigned_64'Min
+           (Interfaces.Unsigned_64 (Buffer'Length), Stream.Remaining));
       else
          Want := Buffer'Length;
       end if;
@@ -3546,7 +3600,10 @@ package body Http_Client.Response_Streams is
             if Count = 0 then
                Status := Http_Client.Errors.Read_Failed;
             else
-               if Count > Stream.Max_Body or else Stream.Body_Read > Stream.Max_Body - Count then
+               if Interfaces.Unsigned_64 (Count) > Stream.Max_Body
+                 or else Stream.Body_Read
+                           > Stream.Max_Body - Interfaces.Unsigned_64 (Count)
+               then
                   Stream.Failed := True;
                   Stream.Last_Result := Http_Client.Errors.Response_Too_Large;
                   declare
@@ -3559,9 +3616,9 @@ package body Http_Client.Response_Streams is
                end if;
                Buffer (Buffer'First .. Buffer'First + Count - 1) := Temp (1 .. Count);
                Last := Count;
-               Stream.Body_Read := Stream.Body_Read + Count;
+               Stream.Body_Read := Stream.Body_Read + Interfaces.Unsigned_64 (Count);
                if Stream.Mode = Fixed_Length then
-                  if Count > Stream.Remaining then
+                  if Interfaces.Unsigned_64 (Count) > Stream.Remaining then
                      Stream.Failed := True;
                      Stream.Last_Result := Http_Client.Errors.Protocol_Error;
                      declare
@@ -3572,7 +3629,7 @@ package body Http_Client.Response_Streams is
                         return Stream.Last_Result;
                      end;
                   end if;
-                  Stream.Remaining := Stream.Remaining - Count;
+                  Stream.Remaining := Stream.Remaining - Interfaces.Unsigned_64 (Count);
                   if Stream.Remaining = 0 then
                      Stream.Finished := True;
                   end if;

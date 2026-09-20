@@ -1,3 +1,4 @@
+with Interfaces;
 with Ada.Streams;
 with Ada.Strings.Unbounded;
 
@@ -112,7 +113,7 @@ procedure API_Stability_Compile is
    Retry_Opts      : Http_Client.Retry.Retry_Options := Http_Client.Retry.Default_Retry_Options;
    Redirect_Opts   : Http_Client.Clients.Redirect_Options := Http_Client.Clients.Default_Redirect_Options;
    Download_Opts   : Http_Client.Clients.Download_Options := Http_Client.Clients.Default_Download_Options;
-   Download_Max    : Natural := Http_Client.Clients.Default_Max_Download_Size;
+   Download_Max    : Interfaces.Unsigned_64 := Http_Client.Clients.Default_Max_Download_Size;
    Strict_Redirects : constant Http_Client.Clients.Redirect_Options := Http_Client.Clients.Strict_Redirect_Options;
    Deflate_Mode    : Http_Client.Decompression.Deflate_Decoding_Mode :=
      Http_Client.Decompression.Zlib_Wrapped_Only;

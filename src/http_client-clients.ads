@@ -22,6 +22,7 @@ with Ada.Calendar;
 private with Ada.Containers.Vectors;
 with Ada.Strings.Unbounded;
 with Http_Client.URI;
+with Interfaces;
 
 package Http_Client.Clients
   with SPARK_Mode => Off
@@ -105,6 +106,7 @@ is
       Max_Header_Size      : Natural := 65_536;
       Max_Header_Line_Size : Natural := 8_192;
       Max_Body_Size        : Natural := 16_777_216;
+      Download_Body_Limit  : Interfaces.Unsigned_64 := 0;
       Read_Buffer_Size     : Positive := 4_096;
       Timeouts            : Http_Client.Transports.TCP.Timeout_Config :=
         Http_Client.Transports.TCP.Default_Timeouts;
@@ -132,6 +134,9 @@ is
    --  @field Max_Header_Line_Size Maximum bytes in one status or header line,
    --         excluding the terminating CRLF.
    --  @field Max_Body_Size Maximum response body bytes kept in memory.
+   --  @field Download_Body_Limit 64-bit streaming body ceiling used by the
+   --         file-download path, whose bodies routinely exceed the 2 GiB reach
+   --         of the Natural Max_Body_Size. Zero leaves Max_Body_Size in force.
    --  @field Read_Buffer_Size Maximum bytes requested from the transport per
    --         low-level read.
    --  @field Timeouts Timeout intent for high-level one-shot execution. For
@@ -226,6 +231,7 @@ is
       Max_Header_Size      => 65_536,
       Max_Header_Line_Size => 8_192,
       Max_Body_Size        => 16_777_216,
+      Download_Body_Limit  => 0,
       Read_Buffer_Size     => 4_096,
       Timeouts             => Http_Client.Transports.TCP.Default_Timeouts,
       Cancellation         => null,
@@ -247,6 +253,7 @@ is
       Max_Header_Size      => 65_536,
       Max_Header_Line_Size => 8_192,
       Max_Body_Size        => 16_777_216,
+      Download_Body_Limit  => 0,
       Read_Buffer_Size     => 4_096,
       Timeouts             => Http_Client.Transports.TCP.Default_Timeouts,
       Cancellation         => null,
@@ -925,15 +932,15 @@ is
    --  Write Content to a sibling temporary file, close it, then atomically
    --  install it at Path. Temporary files are removed on failure where possible.
 
-   Default_Max_Download_Size : constant Natural := 1024 * 1024 * 1024;
+   Default_Max_Download_Size : constant Interfaces.Unsigned_64 := 1_073_741_824;
    --  Default total-size cap for download-to-file convenience APIs. This is
    --  intentionally separate from, and much larger than, buffered response
    --  limits because file downloads stream directly to disk. Set
    --  Download_Options.Max_Download_Size to 0 for an unlimited download.
 
    type Download_Progress_Callback is access function
-     (Bytes_Written : Natural;
-      Total_Bytes   : Natural) return Http_Client.Errors.Result_Status;
+     (Bytes_Written : Interfaces.Unsigned_64;
+      Total_Bytes   : Interfaces.Unsigned_64) return Http_Client.Errors.Result_Status;
    --  Optional download progress callback. Bytes_Written is the final-file
    --  byte count written so far, including existing bytes for resumed
    --  downloads. Total_Bytes is the expected final size when known, or zero
@@ -942,7 +949,7 @@ is
    type Download_Options is record
       Follow_Redirects      : Boolean := True;
       Max_Redirects         : Natural := 10;
-      Max_Download_Size     : Natural := Default_Max_Download_Size;
+      Max_Download_Size     : Interfaces.Unsigned_64 := Default_Max_Download_Size;
       Require_Success_Status : Boolean := False;
       File_Mode             : Download_File_Mode := Replace_Atomically;
       Durability            : File_Durability_Mode := File_Durability_Default;
@@ -951,7 +958,7 @@ is
       Enable_Resume         : Boolean := False;
       Resume_If_Range       : Ada.Strings.Unbounded.Unbounded_String :=
         Ada.Strings.Unbounded.Null_Unbounded_String;
-      Expected_Size         : Natural := 0;
+      Expected_Size         : Interfaces.Unsigned_64 := 0;
       Verify_SHA256         : Boolean := False;
       Expected_SHA256_Hex   : String (1 .. 64) := [others => '0'];
       Progress_Callback     : Download_Progress_Callback := null;
@@ -1061,13 +1068,13 @@ is
       Final_URI     : Http_Client.URI.URI_Reference :=
         Http_Client.URI.Create_Unchecked ("");
       HTTP_Status_Code    : Natural := 0;
-      Expected_Final_Size : Natural := 0;
+      Expected_Final_Size : Interfaces.Unsigned_64 := 0;
       Redirect_Count      : Natural := 0;
       Retry_Attempt_Count : Natural := 0;
       Resumed             : Boolean := False;
-      Resume_Offset       : Natural := 0;
-      Bytes_Written       : Natural := 0;
-      Final_Size          : Natural := 0;
+      Resume_Offset       : Interfaces.Unsigned_64 := 0;
+      Bytes_Written       : Interfaces.Unsigned_64 := 0;
+      Final_Size          : Interfaces.Unsigned_64 := 0;
    end record;
    --  Result for download-to-file convenience APIs. Response contains headers,
    --  status code, and other metadata for the final response; its body is empty

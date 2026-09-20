@@ -28,6 +28,7 @@ package body Http_Client.Clients is
    use type Ada.Calendar.Time;
    use type C.int;
    use type C_Strings.chars_ptr;
+   use type Interfaces.Unsigned_64;
    use Http_Client.Diagnostics;
    use Http_Client.Protocol_Discovery;
    use type Http_Client.Errors.Result_Status;
@@ -45,7 +46,6 @@ package body Http_Client.Clients is
    use type Http_Client.Retry.Delay_Hook_Access;
    use type Http_Client.Request_Bodies.Body_Kind;
    use type Http_Client.Transports.TCP.Timeout_Milliseconds;
-   use type Ada.Directories.File_Size;
    use type Ada.Directories.File_Kind;
    use type Ada.Streams.Stream_Element_Offset;
 
@@ -102,13 +102,11 @@ package body Http_Client.Clients is
       Options.Resume_If_Range := Resume_If_Range;
 
       if Resume_Mode and then Remaining_Max_Bytes > 0 then
-         if Partial_Size > Natural'Last - Remaining_Max_Bytes then
-            Options.Max_Download_Size := Natural'Last;
-         else
-            Options.Max_Download_Size := Partial_Size + Remaining_Max_Bytes;
-         end if;
+         Options.Max_Download_Size :=
+           Interfaces.Unsigned_64 (Partial_Size)
+           + Interfaces.Unsigned_64 (Remaining_Max_Bytes);
       else
-         Options.Max_Download_Size := Remaining_Max_Bytes;
+         Options.Max_Download_Size := Interfaces.Unsigned_64 (Remaining_Max_Bytes);
       end if;
    end Configure_Resumable_Download;
 
@@ -134,7 +132,7 @@ package body Http_Client.Clients is
    begin
       Options.Enable_Resume := False;
       Options.Resume_If_Range := Null_Unbounded_String;
-      Options.Max_Download_Size := Remaining_Max_Bytes;
+      Options.Max_Download_Size := Interfaces.Unsigned_64 (Remaining_Max_Bytes);
    end Configure_Full_Retry_After_Resume_Failure;
 
    function Request_Uses_Client_Certificate
@@ -387,30 +385,70 @@ package body Http_Client.Clients is
       return True;
    end Parse_Content_Length;
 
-   function Decimal_Image (Value : Natural) return String is
-      Image : constant String := Natural'Image (Value);
+   --  64-bit variant used only by the file-download path, where byte counts
+   --  routinely exceed Natural'Last (2 GiB). The buffered in-memory path keeps
+   --  the Natural-based Parse_Content_Length above.
+   function Parse_Content_Length_64
+     (Text  : String;
+      Value : out Interfaces.Unsigned_64) return Boolean
+   is
+      use Interfaces;
+      Acc : Unsigned_64 := 0;
+   begin
+      Value := 0;
+
+      if Text'Length = 0 then
+         return False;
+      end if;
+
+      for C of Text loop
+         if C not in '0' .. '9' then
+            return False;
+         end if;
+
+         declare
+            Digit : constant Unsigned_64 :=
+              Unsigned_64 (Character'Pos (C) - Character'Pos ('0'));
+         begin
+            if Acc > (Unsigned_64'Last - Digit) / 10 then
+               return False;
+            end if;
+            Acc := Acc * 10 + Digit;
+         end;
+      end loop;
+
+      Value := Acc;
+      return True;
+   end Parse_Content_Length_64;
+
+   function Decimal_Image (Value : Interfaces.Unsigned_64) return String is
+      Image : constant String := Interfaces.Unsigned_64'Image (Value);
    begin
       return Image (Image'First + 1 .. Image'Last);
    end Decimal_Image;
 
-   function Natural_Sum
-     (Left  : Natural;
-      Right : Natural;
-      Sum   : out Natural) return Boolean
+   --  Checked 64-bit addition for the download path. Unsigned_64 cannot
+   --  realistically overflow for file sizes, but the guard is kept so callers
+   --  can treat a False result as "too large" exactly as before.
+   function Checked_Add
+     (Left  : Interfaces.Unsigned_64;
+      Right : Interfaces.Unsigned_64;
+      Sum   : out Interfaces.Unsigned_64) return Boolean
    is
+      use Interfaces;
    begin
-      if Left > Natural'Last - Right then
-         Sum := Natural'Last;
+      if Left > Unsigned_64'Last - Right then
+         Sum := Unsigned_64'Last;
          return False;
       end if;
 
       Sum := Left + Right;
       return True;
-   end Natural_Sum;
+   end Checked_Add;
 
    procedure Existing_File_Size
      (Path      : String;
-      Value     : out Natural;
+      Value     : out Interfaces.Unsigned_64;
       Too_Large : out Boolean)
    is
       File_Size : Ada.Directories.File_Size;
@@ -423,12 +461,10 @@ package body Http_Client.Clients is
       end if;
 
       File_Size := Ada.Directories.Size (Path);
-      if File_Size > Ada.Directories.File_Size (Natural'Last) then
-         Too_Large := True;
-         return;
-      end if;
-
-      Value := Natural (File_Size);
+      --  Ada.Directories.File_Size is a non-negative count that always fits in
+      --  Unsigned_64, so the download path no longer has a 2 GiB resume ceiling;
+      --  Too_Large is retained in the signature but can no longer be reached.
+      Value := Interfaces.Unsigned_64 (File_Size);
    exception
       when others =>
          Value := 0;
@@ -437,9 +473,9 @@ package body Http_Client.Clients is
 
    function Parse_Content_Range
      (Value      : String;
-      Start      : out Natural;
-      Last_Byte  : out Natural;
-      Total_Size : out Natural) return Boolean
+      Start      : out Interfaces.Unsigned_64;
+      Last_Byte  : out Interfaces.Unsigned_64;
+      Total_Size : out Interfaces.Unsigned_64) return Boolean
    is
       Trimmed : constant String := Ada.Strings.Fixed.Trim (Value, Ada.Strings.Both);
       Prefix  : constant String := "bytes ";
@@ -478,15 +514,15 @@ package body Http_Client.Clients is
          return False;
       end if;
 
-      if not Parse_Content_Length (Trimmed (First .. Dash - 1), Start)
-        or else not Parse_Content_Length (Trimmed (Dash + 1 .. Slash - 1), Last_Byte)
+      if not Parse_Content_Length_64 (Trimmed (First .. Dash - 1), Start)
+        or else not Parse_Content_Length_64 (Trimmed (Dash + 1 .. Slash - 1), Last_Byte)
         or else Last_Byte < Start
       then
          return False;
       end if;
 
       if Trimmed (Slash + 1 .. Trimmed'Last) /= "*" then
-         if not Parse_Content_Length (Trimmed (Slash + 1 .. Trimmed'Last), Total_Size)
+         if not Parse_Content_Length_64 (Trimmed (Slash + 1 .. Trimmed'Last), Total_Size)
            or else Total_Size <= Last_Byte
          then
             return False;
@@ -498,7 +534,7 @@ package body Http_Client.Clients is
 
    function Parse_Unsatisfied_Content_Range
      (Value      : String;
-      Total_Size : out Natural) return Boolean
+      Total_Size : out Interfaces.Unsigned_64) return Boolean
    is
       Trimmed : constant String := Ada.Strings.Fixed.Trim (Value, Ada.Strings.Both);
       Prefix  : constant String := "bytes */";
@@ -511,7 +547,7 @@ package body Http_Client.Clients is
          return False;
       end if;
 
-      return Parse_Content_Length
+      return Parse_Content_Length_64
         (Trimmed (Trimmed'First + Prefix'Length .. Trimmed'Last), Total_Size);
    end Parse_Unsatisfied_Content_Range;
 
@@ -1571,6 +1607,7 @@ package body Http_Client.Clients is
         (Max_Header_Size      => Options.Max_Header_Size,
          Max_Header_Line_Size => Options.Max_Header_Line_Size,
          Max_Body_Size        => Options.Max_Body_Size,
+         Max_Body_Size_64     => Options.Download_Body_Limit,
          Read_Buffer_Size     => Options.Read_Buffer_Size,
          Timeouts             => Options.Timeouts,
          Cancellation         => Options.Cancellation,
@@ -6245,7 +6282,7 @@ package body Http_Client.Clients is
 
    function Content_Length_Value
      (Headers : Http_Client.Headers.Header_List;
-      Value   : out Natural) return Http_Client.Errors.Result_Status
+      Value   : out Interfaces.Unsigned_64) return Http_Client.Errors.Result_Status
    is
       Raw     : constant String := Http_Client.Headers.Get (Headers, "Content-Length");
       Trimmed : constant String := Ada.Strings.Fixed.Trim (Raw, Ada.Strings.Both);
@@ -6258,7 +6295,7 @@ package body Http_Client.Clients is
          return Http_Client.Errors.Invalid_Header;
       end if;
 
-      if Parse_Content_Length (Trimmed, Value) then
+      if Parse_Content_Length_64 (Trimmed, Value) then
          return Http_Client.Errors.Ok;
       else
          return Http_Client.Errors.Invalid_Header;
@@ -6669,8 +6706,8 @@ package body Http_Client.Clients is
 
    function Report_Download_Progress
      (Options       : Download_Options;
-      Bytes_Written : Natural;
-      Total_Bytes   : Natural) return Http_Client.Errors.Result_Status
+      Bytes_Written : Interfaces.Unsigned_64;
+      Total_Bytes   : Interfaces.Unsigned_64) return Http_Client.Errors.Result_Status
    is
    begin
       if Options.Progress_Callback = null then
@@ -6687,7 +6724,7 @@ package body Http_Client.Clients is
 
    function Verify_Download_Integrity
      (Path       : String;
-      Final_Size : Natural;
+      Final_Size : Interfaces.Unsigned_64;
       Options    : Download_Options) return Http_Client.Errors.Result_Status
    is
    begin
@@ -6755,25 +6792,25 @@ package body Http_Client.Clients is
         (1 .. Ada.Streams.Stream_Element_Offset (Options.Buffer_Size));
       Last           : Ada.Streams.Stream_Element_Offset;
       Count          : Natural;
-      Written        : Natural := 0;
+      Written        : Interfaces.Unsigned_64 := 0;
       Actual_Path    : Ada.Strings.Unbounded.Unbounded_String;
       Final_Path     : Ada.Strings.Unbounded.Unbounded_String;
       Prepared       : Boolean := False;
       Opened_Stream   : Boolean := False;
       Opened_File    : Boolean := False;
-      Resume_Offset  : Natural := 0;
+      Resume_Offset  : Interfaces.Unsigned_64 := 0;
       Resume_Attempted : Boolean := False;
       Resume_Offset_Too_Large : Boolean := False;
       Resume_Active  : Boolean := False;
-      Content_Range_Last_Byte  : Natural := 0;
-      Content_Range_Final_Size : Natural := 0;
-      Content_Length_Body_Size : Natural := 0;
-      Total_Size     : Natural := 0;
-      Last_Progress_Bytes : Natural := 0;
+      Content_Range_Last_Byte  : Interfaces.Unsigned_64 := 0;
+      Content_Range_Final_Size : Interfaces.Unsigned_64 := 0;
+      Content_Length_Body_Size : Interfaces.Unsigned_64 := 0;
+      Total_Size     : Interfaces.Unsigned_64 := 0;
+      Last_Progress_Bytes : Interfaces.Unsigned_64 := 0;
       Progress_Reported   : Boolean := False;
-      Effective_Download_Limit : constant Natural :=
+      Effective_Download_Limit : constant Interfaces.Unsigned_64 :=
         (if Options.Max_Download_Size = 0
-         then Natural'Last
+         then Interfaces.Unsigned_64'Last
          else Options.Max_Download_Size);
    begin
       Result :=
@@ -6831,13 +6868,23 @@ package body Http_Client.Clients is
 
       --  Execute_Stream still validates and enforces its own streaming body
       --  bound. For file downloads that bound must be the separate download
-      --  limit, not the in-memory buffered Max_Body_Size.
-      Working_Client.Config.Execution.Max_Body_Size := Effective_Download_Limit;
+      --  limit, not the in-memory buffered Max_Body_Size. The streaming layer
+      --  tracks bytes in 64-bit through Download_Body_Limit; the Natural
+      --  Max_Body_Size/Max_Response_Size are clamped so they never narrow the
+      --  effective limit below Natural'Last.
+      Working_Client.Config.Execution.Download_Body_Limit := Effective_Download_Limit;
+      Working_Client.Config.Execution.Max_Body_Size :=
+        Natural (Interfaces.Unsigned_64'Min
+          (Effective_Download_Limit, Interfaces.Unsigned_64 (Natural'Last)));
       if Options.Cancellation /= null then
          Working_Client.Config.Execution.Cancellation := Options.Cancellation;
       end if;
-      if Working_Client.Config.Execution.Max_Response_Size < Effective_Download_Limit then
-         Working_Client.Config.Execution.Max_Response_Size := Effective_Download_Limit;
+      if Interfaces.Unsigned_64 (Working_Client.Config.Execution.Max_Response_Size)
+        < Effective_Download_Limit
+      then
+         Working_Client.Config.Execution.Max_Response_Size :=
+           Natural (Interfaces.Unsigned_64'Min
+             (Effective_Download_Limit, Interfaces.Unsigned_64 (Natural'Last)));
       end if;
 
       if Options.Enable_Resume
@@ -6858,10 +6905,10 @@ package body Http_Client.Clients is
                if Resume_Offset_Too_Large then
                   Result.Final_URI := Http_Client.Requests.URI (Request);
                   Result.Resumed := True;
-                  Result.Resume_Offset := Natural'Last;
+                  Result.Resume_Offset := Interfaces.Unsigned_64'Last;
                   Result.Expected_Final_Size := Options.Expected_Size;
                   Result.Bytes_Written := 0;
-                  Result.Final_Size := Natural'Last;
+                  Result.Final_Size := Interfaces.Unsigned_64'Last;
                   Result.Status := Http_Client.Errors.Response_Too_Large;
                   return Result.Status;
                end if;
@@ -7023,7 +7070,7 @@ package body Http_Client.Clients is
          begin
             if Code = 206 then
                declare
-                  Start : Natural;
+                  Start : Interfaces.Unsigned_64;
                   Raw   : constant String :=
                     Http_Client.Headers.Get
                       (Http_Client.Response_Streams.Headers (Stream),
@@ -7048,8 +7095,8 @@ package body Http_Client.Clients is
                Resume_Offset := 0;
             elsif Code = 416 then
                declare
-                  Existing_Final_Size : Natural := 0;
-                  Ignored_Length      : Natural := 0;
+                  Existing_Final_Size : Interfaces.Unsigned_64 := 0;
+                  Ignored_Length      : Interfaces.Unsigned_64 := 0;
                   Raw                 : constant String :=
                     Http_Client.Headers.Get
                       (Http_Client.Response_Streams.Headers (Stream),
@@ -7126,7 +7173,7 @@ package body Http_Client.Clients is
       end if;
 
       declare
-         Length : Natural := 0;
+         Length : Interfaces.Unsigned_64 := 0;
       begin
          Status := Content_Length_Value
            (Http_Client.Response_Streams.Headers (Stream), Length);
@@ -7140,9 +7187,9 @@ package body Http_Client.Clients is
 
          if Length > 0 then
             declare
-               Combined_Size : Natural := 0;
+               Combined_Size : Interfaces.Unsigned_64 := 0;
             begin
-               if not Natural_Sum (Resume_Offset, Length, Combined_Size) then
+               if not Checked_Add (Resume_Offset, Length, Combined_Size) then
                   --  Already failing; a close error cannot improve the outcome.
                   Close_Status := Http_Client.Response_Streams.Close (Stream);
                   Result.Status := Http_Client.Errors.Response_Too_Large;
@@ -7169,15 +7216,15 @@ package body Http_Client.Clients is
 
          if Resume_Active and then Length > 0 then
             declare
-               Expected_End : Natural := 0;
+               Expected_End : Interfaces.Unsigned_64 := 0;
             begin
-               if not Natural_Sum (Resume_Offset, Length, Expected_End) then
+               if not Checked_Add (Resume_Offset, Length, Expected_End) then
                   --  Already failing; a close error cannot improve the outcome.
                   Close_Status := Http_Client.Response_Streams.Close (Stream);
                   Result.Status := Http_Client.Errors.Response_Too_Large;
                   Result.Final_Size := Resume_Offset;
                   return Result.Status;
-               elsif Content_Range_Last_Byte = Natural'Last
+               elsif Content_Range_Last_Byte = Interfaces.Unsigned_64'Last
                  or else Content_Range_Last_Byte + 1 /= Expected_End
                then
                   --  Already failing; a close error cannot improve the outcome.
@@ -7281,16 +7328,18 @@ package body Http_Client.Clients is
          if Last >= Buffer'First then
             Count := Natural (Last - Buffer'First + 1);
             declare
-               Current_Size : Natural := 0;
-               New_Size     : Natural := 0;
+               Current_Size : Interfaces.Unsigned_64 := 0;
+               New_Size     : Interfaces.Unsigned_64 := 0;
             begin
-               if not Natural_Sum (Resume_Offset, Written, Current_Size)
-                 or else not Natural_Sum (Current_Size, Count, New_Size)
+               if not Checked_Add (Resume_Offset, Written, Current_Size)
+                 or else not Checked_Add
+                            (Current_Size, Interfaces.Unsigned_64 (Count), New_Size)
                  or else
                    (Options.Max_Download_Size > 0
                     and then
                       (Current_Size >= Options.Max_Download_Size
-                       or else Count > Options.Max_Download_Size - Current_Size))
+                       or else Interfaces.Unsigned_64 (Count) >
+                                 Options.Max_Download_Size - Current_Size))
                then
                   Ada.Streams.Stream_IO.Close (File);
                   Opened_File := False;
@@ -7305,13 +7354,13 @@ package body Http_Client.Clients is
             end;
 
             Ada.Streams.Stream_IO.Write (File, Buffer (Buffer'First .. Last));
-            Written := Written + Count;
+            Written := Written + Interfaces.Unsigned_64 (Count);
 
             if Options.Progress_Callback /= null
               and then
                 (Options.Progress_Interval_Bytes = 0
                  or else Resume_Offset + Written - Last_Progress_Bytes
-                         >= Options.Progress_Interval_Bytes)
+                         >= Interfaces.Unsigned_64 (Options.Progress_Interval_Bytes))
             then
                Status :=
                  Report_Download_Progress
@@ -7350,16 +7399,16 @@ package body Http_Client.Clients is
 
       if Resume_Active then
          declare
-            Expected_End : Natural := 0;
-            Actual_End   : Natural := 0;
+            Expected_End : Interfaces.Unsigned_64 := 0;
+            Actual_End   : Interfaces.Unsigned_64 := 0;
          begin
-            if not Natural_Sum (Content_Range_Last_Byte, 1, Expected_End)
-              or else not Natural_Sum (Resume_Offset, Written, Actual_End)
+            if not Checked_Add (Content_Range_Last_Byte, 1, Expected_End)
+              or else not Checked_Add (Resume_Offset, Written, Actual_End)
             then
                Cleanup_Download_Target (To_String (Actual_Path), Options);
                Result.Status := Http_Client.Errors.Response_Too_Large;
                Result.Bytes_Written := Written;
-               Result.Final_Size := Natural'Last;
+               Result.Final_Size := Interfaces.Unsigned_64'Last;
                return Result.Status;
             elsif Expected_End /= Actual_End then
                Cleanup_Download_Target (To_String (Actual_Path), Options);

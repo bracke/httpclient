@@ -31,6 +31,7 @@ package body Http_Client.Clients.Tests is
 
    use AUnit.Assertions;
    use type Http_Client.Errors.Result_Status;
+   use type Interfaces.Unsigned_64;
    use type Http_Client.Cookies.Cookie_Jar_Access;
    use type Http_Client.Cancellation.Cancellation_Token_Access;
    use type Http_Client.Cache.Persistent.Persistent_Store_Access;
@@ -48,13 +49,13 @@ package body Http_Client.Clients.Tests is
      Http_Client.Errors.Ok;
 
    function Capture_Download_Progress
-     (Bytes_Written : Natural;
-      Total_Bytes   : Natural) return Http_Client.Errors.Result_Status
+     (Bytes_Written : Interfaces.Unsigned_64;
+      Total_Bytes   : Interfaces.Unsigned_64) return Http_Client.Errors.Result_Status
    is
    begin
       Download_Progress_Count := Download_Progress_Count + 1;
-      Download_Progress_Bytes := Bytes_Written;
-      Download_Progress_Total := Total_Bytes;
+      Download_Progress_Bytes := Natural (Bytes_Written);
+      Download_Progress_Total := Natural (Total_Bytes);
       return Download_Progress_Status;
    end Capture_Download_Progress;
 
@@ -1161,7 +1162,7 @@ package body Http_Client.Clients.Tests is
         (Options.Max_Download_Size
          = Http_Client.Clients.Default_Max_Download_Size
          and then Options.Max_Download_Size
-                  > Config.Execution.Max_Body_Size
+                  > Interfaces.Unsigned_64 (Config.Execution.Max_Body_Size)
          and then Options.File_Mode = Http_Client.Clients.Replace_Atomically
          and then Options.Durability = Http_Client.Clients.File_Durability_Default
          and then Options.Cancellation = null
@@ -1827,13 +1828,13 @@ package body Http_Client.Clients.Tests is
 
       procedure Run_Case
         (Response                   : String;
-         Configured_Size            : Natural;
-         Max_Download_Size          : Natural;
+         Configured_Size            : Interfaces.Unsigned_64;
+         Max_Download_Size          : Interfaces.Unsigned_64;
          Expected_Status            : Http_Client.Errors.Result_Status;
-         Expected_Final_Size        : Natural;
+         Expected_Final_Size        : Interfaces.Unsigned_64;
          Message                    : String;
-         Expected_Bytes_Written     : Natural := 0;
-         Expected_Result_Final_Size : Natural := 2;
+         Expected_Bytes_Written     : Interfaces.Unsigned_64 := 0;
+         Expected_Result_Final_Size : Interfaces.Unsigned_64 := 2;
          Expected_File_Size         : Natural := 2;
          Expected_File_Text         : String := "AB")
       is
@@ -2266,21 +2267,25 @@ package body Http_Client.Clients.Tests is
               Options       => Options,
               Configuration => Http_Client.Clients.Strict_Client_Configuration);
 
+         --  A resume file past Natural'Last is now representable, so it fails
+         --  only for exceeding the default download cap, and the reported
+         --  offset/size are the file's real 64-bit size rather than a
+         --  Natural'Last saturation.
          Assert
            (Status = Http_Client.Errors.Response_Too_Large
             and then Result.Status = Http_Client.Errors.Response_Too_Large,
-            "resume file larger than Natural'Last should fail before network");
+            "resume file larger than the download cap should fail before network");
          Assert
            (Result.HTTP_Status_Code = 0
             and then Result.Resumed
-            and then Result.Resume_Offset = Natural'Last
+            and then Result.Resume_Offset = Interfaces.Unsigned_64 (Natural'Last) + 2
             and then Result.Expected_Final_Size = 0
             and then Result.Bytes_Written = 0
-            and then Result.Final_Size = Natural'Last,
-            "resume file larger than Natural'Last should report saturated local file state");
+            and then Result.Final_Size = Interfaces.Unsigned_64 (Natural'Last) + 2,
+            "oversized resume file should report its real 64-bit local file size");
          Assert
            (Ada.Directories.Exists (Path),
-            "resume file larger than Natural'Last should be left unchanged");
+            "oversized resume file should be left unchanged");
          Ada.Directories.Delete_File (Path);
       end Run_Local_Over_Natural_No_Network;
 
@@ -2388,24 +2393,28 @@ package body Http_Client.Clients.Tests is
 
          Server.Request_Seen (Request_Text);
 
+         --  With 64-bit byte counts a resume offset of Natural'Last plus a
+         --  one-byte tail no longer overflows, so the resume completes instead
+         --  of being rejected as too large.
          Assert
-           (Status = Http_Client.Errors.Response_Too_Large
-            and then Result.Status = Http_Client.Errors.Response_Too_Large,
-            "resume offset plus Content-Length overflow should fail as too large");
+           (Status = Http_Client.Errors.Ok
+            and then Result.Status = Http_Client.Errors.Ok,
+            "resume offset of Natural'Last plus one byte should complete");
          Assert
            (Result.HTTP_Status_Code = 206
             and then Result.Resumed
-            and then Result.Resume_Offset = Natural'Last
-            and then Result.Bytes_Written = 0
-            and then Result.Final_Size = Natural'Last,
-            "resume offset overflow should report saturated local state");
+            and then Result.Resume_Offset = Interfaces.Unsigned_64 (Natural'Last)
+            and then Result.Bytes_Written = 1
+            and then Result.Final_Size = Interfaces.Unsigned_64 (Natural'Last) + 1,
+            "resume past Natural'Last should report the real 64-bit final size");
          Assert
            (Index (Request_Text, "Range: bytes=" & Offset & "-") > 0,
-            "resume offset overflow should request from existing size");
+            "resume past Natural'Last should request from existing size");
          Assert
            (Ada.Directories.Exists (Path)
-            and then Ada.Directories.Size (Path) = Ada.Directories.File_Size (Natural'Last),
-            "resume offset overflow should leave sparse file unchanged");
+            and then Ada.Directories.Size (Path) =
+                       Ada.Directories.File_Size (Interfaces.Unsigned_64 (Natural'Last) + 1),
+            "resume past Natural'Last should append the returned byte");
          Ada.Directories.Delete_File (Path);
       end Run_Resume_Length_Overflow;
 
@@ -2419,16 +2428,20 @@ package body Http_Client.Clients.Tests is
            & CRLF
            & CRLF;
       begin
+         --  With 64-bit byte counts the last-byte (Natural'Last) no longer
+         --  overflows on the +1 range-end check, so the server's claim to send
+         --  bytes 2 .. Natural'Last while delivering none is caught as a plain
+         --  range-end mismatch rather than a saturated too-large result.
          Run_Case
            (Response                   => Response,
             Configured_Size            => 0,
             Max_Download_Size          => 0,
-            Expected_Status            => Http_Client.Errors.Response_Too_Large,
+            Expected_Status            => Http_Client.Errors.Protocol_Error,
             Expected_Final_Size        => 0,
             Message                    =>
-              "resumed open-ended Content-Range overflow should fail as too large",
+              "resumed open-ended Content-Range with no body should fail as a range mismatch",
             Expected_Bytes_Written     => 0,
-            Expected_Result_Final_Size => Natural'Last,
+            Expected_Result_Final_Size => 2,
             Expected_File_Size         => 2,
             Expected_File_Text         => "AB");
       end Run_Resume_Open_Ended_Range_Overflow;
@@ -2537,7 +2550,7 @@ package body Http_Client.Clients.Tests is
 
       procedure Run_Case
         (Expected_SHA256 : String;
-         Expected_Size   : Natural;
+         Expected_Size   : Interfaces.Unsigned_64;
          Expected_Status : Http_Client.Errors.Result_Status;
          Message         : String)
       is

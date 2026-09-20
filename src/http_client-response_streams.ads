@@ -1,6 +1,7 @@
 with Ada.Calendar;
 with Ada.Finalization;
 with Ada.Streams;
+with Interfaces;
 with Ada.Strings.Unbounded;
 with Http_Client.Cancellation;
 with Http_Client.Cookies;
@@ -59,6 +60,7 @@ package Http_Client.Response_Streams is
       Max_Header_Size       : Natural := 65_536;
       Max_Header_Line_Size  : Natural := 8_192;
       Max_Body_Size         : Natural := 1_048_576;
+      Max_Body_Size_64      : Interfaces.Unsigned_64 := 0;
       Read_Buffer_Size      : Positive := 4_096;
       Timeouts              : Http_Client.Transports.TCP.Timeout_Config :=
         Http_Client.Transports.TCP.Default_Timeouts;
@@ -97,6 +99,9 @@ package Http_Client.Response_Streams is
    --  @field Max_Body_Size Maximum body bytes returned by Read_Some across the
    --         whole stream. This bound still applies even though the body is not
    --         retained in memory.
+   --  @field Max_Body_Size_64 Optional 64-bit override of Max_Body_Size used
+   --         by the file-download path, whose bodies routinely exceed 2 GiB.
+   --         Zero leaves the Natural Max_Body_Size bound in force.
    --  @field Read_Buffer_Size Preferred low-level transport read size.
    --  @field Timeouts Timeout intent for plain TCP reads and connects. Zero disables that timeout.
    --  @field Cancellation Optional cooperative cancellation token. Null preserves
@@ -150,6 +155,7 @@ package Http_Client.Response_Streams is
      (Max_Header_Size       => 65_536,
       Max_Header_Line_Size  => 8_192,
       Max_Body_Size         => 1_048_576,
+      Max_Body_Size_64      => 0,
       Read_Buffer_Size      => 4_096,
       Timeouts              => Http_Client.Transports.TCP.Default_Timeouts,
       Cancellation          => null,
@@ -349,11 +355,11 @@ private
       Finished        : Boolean := True;
       Failed          : Boolean := False;
       Mode            : Body_Mode := No_Body;
-      Remaining       : Natural := 0;
+      Remaining       : Interfaces.Unsigned_64 := 0;
       Chunk_Remaining : Natural := 0;
       Chunk_Phase     : Chunk_State := Reading_Chunk_Size;
-      Body_Read       : Natural := 0;
-      Max_Body        : Natural := 0;
+      Body_Read       : Interfaces.Unsigned_64 := 0;
+      Max_Body        : Interfaces.Unsigned_64 := 0;
       H2_Stream       : Http_Client.HTTP2.Frames.Stream_ID := 0;
       H2_Continuation : Http_Client.HTTP2.Frames.Continuation_State;
       H2_Decoder      : Http_Client.HTTP2.HPACK.Decoder :=
@@ -361,7 +367,7 @@ private
       H2_Headers_Done : Boolean := False;
       H2_Bodyless     : Boolean := False;
       H2_Content_Length_Set : Boolean := False;
-      H2_Content_Length     : Natural := 0;
+      H2_Content_Length     : Interfaces.Unsigned_64 := 0;
       H2_Peer_Max_Frame_Size : Natural := 16_384;
       H2_Conn_Window  : Natural := 65_535;
       H2_Stream_Window : Natural := 65_535;

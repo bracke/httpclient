@@ -25,7 +25,7 @@ begin
 
    if Status = Http_Client.Errors.Ok then
       Ada.Text_IO.Put_Line
-        ("downloaded" & Natural'Image (Result.Bytes_Written) & " bytes");
+        ("downloaded" & Result.Bytes_Written'Image & " bytes");
    else
       Ada.Text_IO.Put_Line ("download failed: " & Status'Image);
    end if;

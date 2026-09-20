@@ -9,6 +9,7 @@ package body Http_Client.Response_Streams.HTTP2_IO is
 
    use type Http_Client.Errors.Result_Status;
    use type Http_Client.HTTP2.Frames.Frame_Type;
+   use type Interfaces.Unsigned_64;
 
    function Read_Exact
      (Stream : in out Streaming_Response;
@@ -273,10 +274,12 @@ package body Http_Client.Response_Streams.HTTP2_IO is
         or else Payload_Length > Stream.H2_Stream_Window
       then
          return Http_Client.Errors.HTTP2_Flow_Control_Error;
-      elsif Payload_Length > Stream.Max_Body - Stream.Body_Read then
+      elsif Interfaces.Unsigned_64 (Payload_Length)
+              > Stream.Max_Body - Stream.Body_Read then
          return Http_Client.Errors.Response_Too_Large;
       elsif Stream.H2_Content_Length_Set
-        and then Payload_Length > Stream.H2_Content_Length - Stream.Body_Read
+        and then Interfaces.Unsigned_64 (Payload_Length)
+                   > Stream.H2_Content_Length - Stream.Body_Read
       then
          return Http_Client.Errors.HTTP2_Protocol_Error;
       end if;
@@ -292,7 +295,7 @@ package body Http_Client.Response_Streams.HTTP2_IO is
    begin
       Stream.H2_Conn_Window := Stream.H2_Conn_Window - Payload_Length;
       Stream.H2_Stream_Window := Stream.H2_Stream_Window - Payload_Length;
-      Stream.Body_Read := Stream.Body_Read + Payload_Length;
+      Stream.Body_Read := Stream.Body_Read + Interfaces.Unsigned_64 (Payload_Length);
 
       if Payload_Length > 0 then
          Status := Write_Data_Window_Update
