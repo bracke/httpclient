@@ -275,7 +275,8 @@ package body Http_Client.Response_Streams.HTTP2_IO is
       then
          return Http_Client.Errors.HTTP2_Flow_Control_Error;
       elsif Interfaces.Unsigned_64 (Payload_Length)
-              > Stream.Max_Body - Stream.Body_Read then
+              > Stream.Max_Body - Stream.Body_Read
+      then
          return Http_Client.Errors.Response_Too_Large;
       elsif Stream.H2_Content_Length_Set
         and then Interfaces.Unsigned_64 (Payload_Length)
