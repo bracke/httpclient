@@ -10,6 +10,14 @@ workspace the commit is what a release records.
 
 ### Fixed
 
+- **An HTTP/2 frame's payload read a piece at a time.** The three frame
+  readers held a payload whole in a `String` as long as the frame header said,
+  which the peer chooses -- up to 16 MB, put on the stack. A task's stack is
+  2 MB unless it says otherwise, and a consumer downloading in worker tasks
+  would overflow on one large frame. The payload is now read 16 KB at a time
+  onto the unbounded string it ends in: each reader's frame went from 16 MB to
+  16 KB.
+
 - **`FlushFileBuffers` on a read-only handle.** The durability bridge opened the
   file `GENERIC_READ`; Windows requires `GENERIC_WRITE` and returns
   `ERROR_ACCESS_DENIED` otherwise, so every durable write on Windows reported a

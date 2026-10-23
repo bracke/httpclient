@@ -258,17 +258,26 @@ package body Http_Client.HTTP2.Single_Stream is
          return Status;
       end if;
 
-      if Header.Length > 0 then
-         declare
-            Bytes : String (1 .. Integer (Header.Length));
-         begin
-            Status := Read_Exact_TLS (Connection, Bytes);
-            if Status /= Http_Client.Errors.Ok then
-               return Status;
-            end if;
-            Payload := To_Unbounded_String (Bytes);
-         end;
-      end if;
+      --  Read a piece at a time onto the payload. Held whole, the payload
+      --  was a frame as long as the peer said -- up to sixteen megabytes,
+      --  past a downloading task's two-megabyte stack.
+      declare
+         Left  : Natural := Natural (Header.Length);
+         Piece : String (1 .. 16_384);
+      begin
+         while Left > 0 loop
+            declare
+               Take : constant Natural := Natural'Min (Left, Piece'Length);
+            begin
+               Status := Read_Exact_TLS (Connection, Piece (1 .. Take));
+               if Status /= Http_Client.Errors.Ok then
+                  return Status;
+               end if;
+               Append (Payload, Piece (1 .. Take));
+               Left := Left - Take;
+            end;
+         end loop;
+      end;
 
       Status := Http_Client.HTTP2.Frames.Validate_Payload (Header, To_String (Payload));
       if Status /= Http_Client.Errors.Ok then
