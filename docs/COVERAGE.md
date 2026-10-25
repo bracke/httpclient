@@ -5,7 +5,7 @@ The default offline tests are a real AUnit suite, exposed by `All_Suites.Suite` 
 Release-candidate validation requires the complete offline AUnit suite and a coverage pass over production Ada sources:
 
 ```sh
-alr exec -- gprbuild -P tests/tests.gpr
+(cd tests && alr build)   # the tests' own Alire root brings AUnit; from here gprbuild cannot find it
 ./tests/bin/tests
 cd tests && alr exec -- ../tools/bin/run_aunit_coverage
 ```

@@ -54,7 +54,7 @@ Typical local checks:
 ```sh
 alr exec -- gprbuild -P httpclient.gpr
 alr exec -- gprbuild -P examples/examples.gpr
-alr exec -- gprbuild -P tests/tests.gpr
+(cd tests && alr build)   # the tests' own Alire root brings AUnit; from here gprbuild cannot find it
 ./tests/bin/tests
 ```
 

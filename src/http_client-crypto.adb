@@ -228,7 +228,7 @@ package body Http_Client.Crypto is
 
       --  Bounded reads, as before: a digest of a file this crate did not
       --  choose the size of must not need the file's size in memory.
-      Streams_IO.Open (Handle, Streams_IO.In_File, Path);
+      Streams_IO.Open (Handle, Streams_IO.In_File, Path, Form => "shared=no");
       loop
          Streams_IO.Read (Handle, Chunk, Last);
          exit when Last < Chunk'First;

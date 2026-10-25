@@ -701,7 +701,7 @@ package body Http_Client.Proxy_Discovery is
          return Http_Client.Errors.Invalid_Configuration;
       end if;
 
-      Ada.Streams.Stream_IO.Open (File, Ada.Streams.Stream_IO.In_File, Path);
+      Ada.Streams.Stream_IO.Open (File, Ada.Streams.Stream_IO.In_File, Path, Form => "shared=no");
       declare
          Size : constant Natural := Natural (Ada.Streams.Stream_IO.Size (File));
          Data : Stream_Element_Array (1 .. Stream_Element_Offset (Size));

@@ -235,7 +235,7 @@ alire.toml              Alire crate metadata
 The normal validation path is offline and deterministic:
 
 ```sh
-alr exec -- gprbuild -P tests/tests.gpr
+(cd tests && alr build)   # the tests' own Alire root brings AUnit; from here gprbuild cannot find it
 ./tests/bin/tests
 ```
 

@@ -9,7 +9,7 @@ Tier 1 is required for ordinary development and releases.
 ```sh
 alr build
 alr exec -- gnatprove -P httpclient.gpr --level=4
-alr exec -- gprbuild -P tests/tests.gpr
+(cd tests && alr build)   # the tests' own Alire root brings AUnit; from here gprbuild cannot find it
 ./tests/bin/tests
 alr test
 cd tests && alr exec -- ../tools/bin/run_aunit_coverage

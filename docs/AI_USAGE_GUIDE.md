@@ -104,7 +104,7 @@ When GNAT/GPRbuild/AUnit are installed, also run:
 ```sh
 alr exec -- gprbuild -P httpclient.gpr
 alr exec -- gprbuild -P examples/examples.gpr
-alr exec -- gprbuild -P tests/tests.gpr
+(cd tests && alr build)   # the tests' own Alire root brings AUnit; from here gprbuild cannot find it
 ./tests/bin/tests
 alr exec -- gprbuild -P tests/api_stability/api_stability.gpr
 ```

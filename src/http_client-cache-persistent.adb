@@ -354,7 +354,7 @@ package body Http_Client.Cache.Persistent is
                      Ada.Text_IO.Open
                        (F,
                         Ada.Text_IO.In_File,
-                        Ada.Directories.Full_Name (Meta_Ent));
+                        Ada.Directories.Full_Name (Meta_Ent), Form => "shared=no");
                      while not Ada.Text_IO.End_Of_File (F) loop
                         Ada.Text_IO.Get_Line (F, Line, Last);
                         if Last >= 5
@@ -516,7 +516,7 @@ package body Http_Client.Cache.Persistent is
       F : Ada.Text_IO.File_Type;
    begin
       Status := Http_Client.Errors.Ok;
-      Ada.Text_IO.Create (F, Ada.Text_IO.Out_File, Path);
+      Ada.Text_IO.Create (F, Ada.Text_IO.Out_File, Path, Form => "shared=no");
       Ada.Text_IO.Put (F, Text);
       Ada.Text_IO.Close (F);
    exception
@@ -546,7 +546,7 @@ package body Http_Client.Cache.Persistent is
       Last : Natural;
    begin
       Text := Null_Unbounded_String;
-      Ada.Text_IO.Open (F, Ada.Text_IO.In_File, Path);
+      Ada.Text_IO.Open (F, Ada.Text_IO.In_File, Path, Form => "shared=no");
       while not Ada.Text_IO.End_Of_File (F) loop
          Ada.Text_IO.Get_Line (F, Line, Last);
          if Length (Text) + Last + 1 > Limit then
@@ -575,7 +575,7 @@ package body Http_Client.Cache.Persistent is
       F : Ada.Streams.Stream_IO.File_Type;
    begin
       Status := Http_Client.Errors.Ok;
-      Ada.Streams.Stream_IO.Create (F, Ada.Streams.Stream_IO.Out_File, Path);
+      Ada.Streams.Stream_IO.Create (F, Ada.Streams.Stream_IO.Out_File, Path, Form => "shared=no");
       if Text'Length > 0 then
          declare
             Data :
@@ -605,7 +605,7 @@ package body Http_Client.Cache.Persistent is
       Size : Ada.Streams.Stream_IO.Count;
    begin
       Text := Null_Unbounded_String;
-      Ada.Streams.Stream_IO.Open (F, Ada.Streams.Stream_IO.In_File, Path);
+      Ada.Streams.Stream_IO.Open (F, Ada.Streams.Stream_IO.In_File, Path, Form => "shared=no");
       Size := Ada.Streams.Stream_IO.Size (F);
       if Size > Ada.Streams.Stream_IO.Count (Limit) then
          Ada.Streams.Stream_IO.Close (F);

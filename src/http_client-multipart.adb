@@ -433,7 +433,7 @@ package body Http_Client.Multipart is
       Last   : Ada.Streams.Stream_Element_Offset;
    begin
       Status := Ok;
-      Ada.Streams.Stream_IO.Open (File, Ada.Streams.Stream_IO.In_File, Path);
+      Ada.Streams.Stream_IO.Open (File, Ada.Streams.Stream_IO.In_File, Path, Form => "shared=no");
       while not Ada.Streams.Stream_IO.End_Of_File (File) loop
          Ada.Streams.Stream_IO.Read (File, Buffer, Last);
          for I in Buffer'First .. Last loop
@@ -636,7 +636,7 @@ package body Http_Client.Multipart is
          Last      : Ada.Streams.Stream_Element_Offset;
       begin
          Ada.Streams.Stream_IO.Open
-           (File, Ada.Streams.Stream_IO.In_File, To_String (Part.Path));
+           (File, Ada.Streams.Stream_IO.In_File, To_String (Part.Path), Form => "shared=no");
          Ada.Streams.Stream_IO.Set_Index
            (File, Ada.Streams.Stream_IO.Positive_Count (Form.Data_Pos));
          Ada.Streams.Stream_IO.Read (File, Elements, Last);

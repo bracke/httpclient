@@ -386,15 +386,55 @@ package body Http_Client.Cache.Persistent.Tests is
          "persistent store should expose entry count");
       Http_Client.Cache.Persistent.Close (Store);
 
-      Status := Http_Client.Cache.Persistent.Open (Store, Config);
+      --  Every file of the cache held open elsewhere in the program --
+      --  another task reading it -- as it is reopened and read: the run
+      --  time refuses a second open of a file under its default form.
+      declare
+         Held  : array (1 .. 16) of Ada.Text_IO.File_Type;
+         Count : Natural := 0;
+
+         procedure Hold (Path : String) is
+            Search : Ada.Directories.Search_Type;
+            Item   : Ada.Directories.Directory_Entry_Type;
+            use type Ada.Directories.File_Kind;
+         begin
+            Ada.Directories.Start_Search (Search, Path, "");
+            while Ada.Directories.More_Entries (Search) loop
+               Ada.Directories.Get_Next_Entry (Search, Item);
+               declare
+                  Name : constant String := Ada.Directories.Simple_Name (Item);
+                  Full : constant String := Ada.Directories.Full_Name (Item);
+               begin
+                  if Ada.Directories.Kind (Item) = Ada.Directories.Ordinary_File
+                    and then Count < Held'Last
+                  then
+                     Count := Count + 1;
+                     Ada.Text_IO.Open (Held (Count), Ada.Text_IO.In_File, Full);
+                  elsif Ada.Directories.Kind (Item) = Ada.Directories.Directory
+                    and then Name /= "." and then Name /= ".."
+                  then
+                     Hold (Full);
+                  end if;
+               end;
+            end loop;
+            Ada.Directories.End_Search (Search);
+         end Hold;
+      begin
+         Hold (Dir);
+         Assert (Count > 0, "the stored entry should leave files to hold open");
+         Status := Http_Client.Cache.Persistent.Open (Store, Config);
+         Assert
+           (Status = Http_Client.Errors.Ok,
+            "persistent cache should reopen existing directory");
+         Status :=
+           Http_Client.Cache.Persistent.Lookup (Store, Req, Hit, Meta, T0 + 10.0);
+         for At_Held in 1 .. Count loop
+            Ada.Text_IO.Close (Held (At_Held));
+         end loop;
+      end;
       Assert
         (Status = Http_Client.Errors.Ok,
-         "persistent cache should reopen existing directory");
-      Status :=
-        Http_Client.Cache.Persistent.Lookup (Store, Req, Hit, Meta, T0 + 10.0);
-      Assert
-        (Status = Http_Client.Errors.Ok,
-         "persistent cache should serve fresh hit after reopen");
+         "persistent cache should serve fresh hit after reopen, its files held open elsewhere");
       Assert
         (Http_Client.Responses.Response_Body (Hit) = "payload",
          "persistent hit should preserve body bytes");

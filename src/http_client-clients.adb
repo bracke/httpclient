@@ -6548,7 +6548,7 @@ package body Http_Client.Clients is
          return Status;
       end if;
 
-      Ada.Text_IO.Create (Output_File, Ada.Text_IO.Out_File, Temp_Path);
+      Ada.Text_IO.Create (Output_File, Ada.Text_IO.Out_File, Temp_Path, Form => "shared=no");
       Ada.Text_IO.Put (Output_File, Content);
       if Durability /= File_Durability_Default then
          Ada.Text_IO.Flush (Output_File);
@@ -7293,12 +7293,12 @@ package body Http_Client.Clients is
          Ada.Streams.Stream_IO.Open
            (File => File,
             Mode => Ada.Streams.Stream_IO.Append_File,
-            Name => To_String (Actual_Path));
+            Name => To_String (Actual_Path), Form => "shared=no");
       else
          Ada.Streams.Stream_IO.Create
            (File => File,
             Mode => Ada.Streams.Stream_IO.Out_File,
-            Name => To_String (Actual_Path));
+            Name => To_String (Actual_Path), Form => "shared=no");
       end if;
       Opened_File := True;
       Last_Progress_Bytes := Resume_Offset;

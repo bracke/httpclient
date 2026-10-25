@@ -10,6 +10,17 @@ workspace the commit is what a release records.
 
 ### Fixed
 
+- A file another task has open is read and written all the same: GNAT's
+  default open form refuses a file the program already has open
+  (`Use_Error: reopening shared file`), so the persistent cache, multipart
+  file parts, the TLS trust and client-certificate files and proxy
+  discovery failed whenever another task of the program had the same file
+  open. Every Open and Create of a file now says `shared=no`; the
+  persistent cache is tested reopened and read with its files held open.
+  The build command for the tests in the guides is `(cd tests && alr
+  build)`: run from the root, `gprbuild -P tests/tests.gpr` cannot find
+  AUnit, and a stale `tests/bin/tests` ran instead.
+
 - **An HTTP/2 frame's payload read a piece at a time.** The three frame
   readers held a payload whole in a `String` as long as the frame header said,
   which the peer chooses -- up to 16 MB, put on the stack. A task's stack is
