@@ -12,7 +12,8 @@ project Tools is
       "check_git_smart_http_release.adb",
       "check_security_corpus.adb",
       "h2_wire_probe.adb",
-      "run_aunit_coverage.adb");
+      "run_aunit_coverage.adb",
+      "run_gnatprove.adb");
 
    package Compiler is
       for Default_Switches ("Ada") use

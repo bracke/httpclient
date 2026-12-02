@@ -71,9 +71,25 @@ jobs:
               "${RUNNER_TEMP:-/tmp}/build-output.txt"
             exit 1
           fi
+      - name: Compile release tools
+        working-directory: httpclient/tools
+        run: alr --non-interactive build
+      - name: Cache GNATprove proof results
+        # run_gnatprove passes --memcached-server=file:obj/gnatprove-cache, which keeps
+        # every proved result there. The key changes per commit so each run saves its
+        # fresh results; restore-keys brings back the latest earlier entry, so only the
+        # checks a commit touched are proved again.
+        uses: actions/cache@v6
+        with:
+          path: httpclient/obj/gnatprove-cache
+          key: ${{ runner.os }}-gnatprove-${{ github.sha }}
+          restore-keys: |
+            ${{ runner.os }}-gnatprove-
       - name: Run GNATprove
+        # alr exec -- gnatprove -P httpclient.gpr --level=4, plus -j0, Z3-first prover
+        # order and the proof cache; see tools/src/run_gnatprove.adb.
         working-directory: httpclient
-        run: alr exec -- gnatprove -P httpclient.gpr --level=4
+        run: ./tools/bin/run_gnatprove
       - name: Build tests
         # tests is its own Alire root (it depends on aunit), so it builds from there.
         working-directory: httpclient/tests
@@ -86,9 +102,6 @@ jobs:
         run: alr --non-interactive build
       - name: Compile API stability smoke
         working-directory: httpclient/tests/api_stability
-        run: alr --non-interactive build
-      - name: Compile release tools
-        working-directory: httpclient/tools
         run: alr --non-interactive build
       - name: Run release surface checks
         working-directory: httpclient

@@ -83,11 +83,9 @@ begin
    Project_Tools.Release_Checks.Require_File (Checks, "tools/src/check_git_smart_http_release.adb");
 
    Run ("alr build", Root, Alr, [new String'("build")]);
-   Run
-     ("HttpClient GNATprove", Root, Alr,
-      [new String'("exec"), new String'("--"), new String'("gnatprove"),
-       new String'("-P"), new String'("httpclient.gpr"),
-       new String'("--level=4")]);
+   --  run_gnatprove holds the release command and its speed switches
+   --  (-j0, prover order, proof cache), shared with CI.
+   Run ("HttpClient GNATprove", Root, Root & "/tools/bin/run_gnatprove", []);
    Run
      ("tests.gpr", Root & "/tests", Alr,
       [new String'("exec"), new String'("--"), new String'("gprbuild"),
